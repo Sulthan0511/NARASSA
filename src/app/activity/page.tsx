@@ -14,7 +14,6 @@ export default async function ActivityPage({
   searchParams: Promise<{
     q?: string;
     category?: string;
-    type?: string;
     region?: string;
     time?: string;
     sort?: string;
@@ -41,7 +40,6 @@ export default async function ActivityPage({
 
   if (sp.category && sp.category !== "Semua")
     items = items.filter((a) => a.category.toLowerCase() === sp.category!.toLowerCase());
-  if (sp.type && sp.type !== "Semua") items = items.filter((a) => a.type === sp.type);
   if (sp.region && sp.region !== "Semua")
     items = items.filter((a) => regionOf(a.location) === sp.region);
   if (sp.time && sp.time !== "Semua") {

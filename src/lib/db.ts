@@ -198,6 +198,12 @@ export async function getDB(opts: { fresh?: boolean } = {}): Promise<DB> {
         if (version === state.version) state.cache = { at: Date.now(), data: db };
         return db;
       })
+      .catch((err) => {
+        console.warn("[DB] Supabase fetchAll failed, falling back to local database:", err.message);
+        const local = loadLocal();
+        state.cache = { at: Date.now(), data: local };
+        return local;
+      })
       .finally(() => {
         state.inflight = null;
       });
@@ -212,17 +218,21 @@ export async function getDB(opts: { fresh?: boolean } = {}): Promise<DB> {
 }
 
 async function fetchAll(client: SupabaseClient): Promise<DB> {
+  const localFallback = loadLocal() as unknown as Record<TableName, unknown[]>;
+
   const pairs = await Promise.all(
     TABLES.map(async (table) => {
-      const { data, error } = await client.from(table).select("*");
-      if (error) {
-        throw new Error(
-          `Gagal membaca tabel "${table}" dari Supabase: ${error.message}. ` +
-            `Pastikan supabase/schema.sql sudah dijalankan di SQL Editor dan ` +
-            `SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY benar.`
-        );
+      try {
+        const { data, error } = await client.from(table).select("*");
+        if (error) {
+          console.warn(`[DB] Supabase tabel "${table}" error: ${error.message}. Menggunakan data lokal.`);
+          return [table, localFallback[table] ?? []] as const;
+        }
+        return [table, data ?? []] as const;
+      } catch (err: any) {
+        console.warn(`[DB] Gagal fetch tabel "${table}" dari Supabase (${err?.message || "network error"}). Menggunakan data lokal.`);
+        return [table, localFallback[table] ?? []] as const;
       }
-      return [table, data ?? []] as const;
     })
   );
   return Object.fromEntries(pairs) as unknown as DB;
@@ -257,19 +267,23 @@ export async function mutate<T>(fn: (db: DB) => T): Promise<T> {
   );
 
   if (changed.length > 0) {
+    persistLocal(db); // Selalu simpan salinan lokal sebagai backup aman
     const client = getSupabaseClient();
-    if (!client) {
-      persistLocal(db); // mode lokal: tulis penuh ke db.json
-    } else {
+    if (client) {
       for (const table of changed) {
-        const { error } = await client.rpc("sync_collection", {
-          p_table: table,
-          p_rows: after[table] as unknown[],
-        });
-        if (error) {
-          throw new Error(
-            `Gagal menyimpan tabel "${table}" ke Supabase: ${error.message}. ` +
-              `Pastikan fungsi sync_collection() dari supabase/schema.sql sudah dibuat.`
+        try {
+          const { error } = await client.rpc("sync_collection", {
+            p_table: table,
+            p_rows: after[table] as unknown[],
+          });
+          if (error) {
+            console.warn(
+              `[DB] Gagal sync tabel "${table}" ke Supabase: ${error.message}. Data tersimpan di lokal.`
+            );
+          }
+        } catch (e: any) {
+          console.warn(
+            `[DB] Koneksi Supabase terputus saat sync "${table}" (${e?.message || "network error"}). Data tersimpan di lokal.`
           );
         }
       }

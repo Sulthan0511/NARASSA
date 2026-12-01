@@ -40,39 +40,47 @@ function FilterInner() {
   const activeSort = sp.get("sort") || "";
 
   return (
-    <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-3">
-      <div className="flex flex-wrap gap-2">
+    <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+      {/* Slider Kategori Horizontal (1 baris rapi, tanpa menumpuk) */}
+      <div className="overflow-x-auto no-scrollbar scroll-smooth flex items-center gap-1.5 py-0.5">
         {CATS.map((c) => (
           <button
             key={c}
+            type="button"
             onClick={() => push("category", c)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0 whitespace-nowrap cursor-pointer select-none ${
               activeCat === c
                 ? "bg-brand text-white shadow-xs"
-                : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
+                : "bg-slate-50 border border-slate-200/70 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
             }`}
           >
             {c}
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap gap-2 items-center justify-between border-t border-slate-100 pt-3">
-        <div className="flex flex-wrap gap-2 items-center">
-          <span className="text-[10px] font-bold uppercase text-slate-400">Urutkan</span>
+
+      {/* Baris Urutkan & Pencarian */}
+      <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center sm:justify-between border-t border-slate-100 pt-3">
+        <div className="overflow-x-auto no-scrollbar flex items-center gap-1.5">
+          <span className="text-[10px] font-bold uppercase text-slate-400 shrink-0 mr-1">
+            Urutkan
+          </span>
           {SORTS.map(([v, label]) => (
             <button
               key={v}
+              type="button"
               onClick={() => push("sort", v)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${
+              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition shrink-0 whitespace-nowrap cursor-pointer ${
                 activeSort === v
-                  ? "bg-brand-light text-brand-dark border border-brand"
-                  : "text-slate-500 hover:bg-slate-100"
+                  ? "bg-brand-light text-brand-dark border border-brand/40"
+                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
               }`}
             >
               {label}
             </button>
           ))}
         </div>
+
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -81,15 +89,20 @@ function FilterInner() {
             else params.delete("q");
             router.push(`/donation?${params.toString()}`);
           }}
-          className="flex items-center bg-slate-100 border border-slate-200 rounded-lg p-1"
+          className="flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand shrink-0"
         >
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Cari program..."
-            className="bg-transparent text-xs px-2 py-1 focus:outline-none w-40"
+            className="bg-transparent text-xs px-2.5 py-1 focus:outline-none w-full sm:w-44 text-slate-800"
           />
-          <button className="text-[11px] font-bold text-brand-dark px-2">Cari</button>
+          <button
+            type="submit"
+            className="text-[11px] font-bold bg-brand hover:bg-brand-dark text-white px-3 py-1.5 rounded-lg transition cursor-pointer shrink-0"
+          >
+            Cari
+          </button>
         </form>
       </div>
     </div>

@@ -80,7 +80,6 @@ interface Initial {
 }
 
 const TABS = [
-  { key: "dashboard", label: "Dashboard & Grafik", icon: BarChart3 },
   { key: "verify", label: "Verifikasi Donasi", icon: ShieldCheck },
   { key: "applications", label: "Kandidat Relawan", icon: FileText },
   { key: "activities", label: "Kegiatan Relawan", icon: CalendarDays },
@@ -88,7 +87,7 @@ const TABS = [
   { key: "certificates", label: "Terbitkan Sertifikat", icon: Award },
   { key: "txs", label: "Riwayat Transaksi", icon: Wallet },
   { key: "users", label: "Pengguna", icon: Users },
-  { key: "settings", label: "Pengaturan QRIS & Rekening", icon: Settings },
+  { key: "settings", label: "Pengaturan QRIS", icon: QrCode },
 ];
 
 const statusChip = (s: string) =>
@@ -99,7 +98,7 @@ const statusChip = (s: string) =>
     : "bg-amber-100 text-amber-800";
 
 export default function AdminPanel({ initial }: { initial: Initial }) {
-  const [tab, setTab] = useState("dashboard");
+  const [tab, setTab] = useState("verify");
   const [previewProof, setPreviewProof] = useState<any | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -280,9 +279,14 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
   };
 
   const saveAccounts = () => {
+    const qrisAccount = accounts.find((a) => a.method === "QRIS") || {
+      method: "QRIS",
+      number: "9182000123456789",
+      owner: "PT NARASSA INDONESIA",
+    };
     run(
-      () => api("/api/admin/settings", { body: { key: "payment_accounts", value: accounts } }),
-      "Pengaturan rekening tujuan donasi tersimpan."
+      () => api("/api/admin/settings", { body: { key: "payment_accounts", value: [qrisAccount] } }),
+      "Pengaturan QRIS resmi tersimpan."
     );
   };
 
@@ -295,45 +299,74 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
-              tab === t.key ? "bg-brand text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            <t.icon className="w-3.5 h-3.5" /> {t.label}
-            {t.key === "verify" && (
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${tab === t.key ? "bg-white text-brand-dark" : "bg-slate-200"}`}>
-                {initial.txs.filter(isPending).length}
-              </span>
-            )}
-            {t.key === "applications" && (
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${tab === t.key ? "bg-white text-brand-dark" : "bg-slate-200"}`}>
-                {initial.applications.filter((a) => a.status === "Menunggu").length}
-              </span>
-            )}
-          </button>
-        ))}
-        <button
-          onClick={openCreate}
-          className="ml-auto px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-xs font-bold flex items-center gap-1.5"
-        >
-          <Plus className="w-3.5 h-3.5" /> Terbitkan Kegiatan
-        </button>
-      </div>
+    <div className="space-y-6">
+      {/* ============================================================== */}
+      {/* 1. BAGIAN UTAMA: DASHBOARD DONASI HARIAN & GRAFIK VISUALISASI   */}
+      {/* ============================================================== */}
+      <AdminDonationDashboard
+        txs={initial.txs}
+        donations={initial.donations}
+        onNavigateToVerify={() => {
+          setTab("verify");
+          document.getElementById("admin-management-tabs")?.scrollIntoView({ behavior: "smooth" });
+        }}
+      />
 
-      {/* DASHBOARD DONASI HARIAN & GRAFIK VISUALISASI */}
-      {tab === "dashboard" && (
-        <AdminDonationDashboard
-          txs={initial.txs}
-          donations={initial.donations}
-          onNavigateToVerify={() => setTab("verify")}
-        />
-      )}
+      {/* ============================================================== */}
+      {/* 2. TAB-TAB PENGELOLAAN DENGAN SLIDER OVERFLOW (HORIZONTAL)      */}
+      {/* ============================================================== */}
+      <div id="admin-management-tabs" className="space-y-4 pt-2">
+        <div className="flex items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-2xs">
+          {/* Slider Tab Bar dengan Overflow Horizontal Mulus */}
+          <div className="flex-1 overflow-x-auto no-scrollbar scroll-smooth flex items-center gap-1.5 py-0.5">
+            {TABS.map((t) => {
+              const active = tab === t.key;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setTab(t.key)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition shrink-0 whitespace-nowrap cursor-pointer select-none ${
+                    active
+                      ? "bg-brand text-white shadow-xs"
+                      : "bg-slate-50 border border-slate-200/60 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <t.icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t.label}</span>
+                  {t.key === "verify" && (
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
+                        active ? "bg-white text-brand-dark" : "bg-brand-light text-brand-dark"
+                      }`}
+                    >
+                      {initial.txs.filter(isPending).length}
+                    </span>
+                  )}
+                  {t.key === "applications" && (
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
+                        active ? "bg-white text-brand-dark" : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {initial.applications.filter((a) => a.status === "Menunggu").length}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Tombol Terbitkan Kegiatan di Sisi Kanan Tab */}
+          <button
+            onClick={openCreate}
+            className="shrink-0 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" />
+            <span className="hidden sm:inline">Terbitkan Kegiatan</span>
+            <span className="sm:hidden">Tambah</span>
+          </button>
+        </div>
 
       {/* KANDIDAT */}
       {tab === "applications" && (
@@ -1469,6 +1502,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
           </div>
         </div>
       )}
+      </div>{/* /admin-management-tabs */}
     </div>
   );
 }

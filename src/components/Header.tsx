@@ -96,12 +96,17 @@ export default function Header() {
   const unread = notifs.filter((n) => !n.read).length;
 
   const logout = async () => {
-    await api("/api/auth/logout", { method: "POST" });
+    try {
+      await api("/api/auth/logout", { method: "POST" });
+    } catch (e) {
+      console.warn("Logout error:", e);
+    }
     setUser(null);
     setNotifOpen(false);
     setUserMenuOpen(false);
     toast("Anda telah keluar dari sesi.");
     router.push("/");
+    router.refresh();
   };
 
   const markRead = async () => {

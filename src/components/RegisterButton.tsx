@@ -33,6 +33,10 @@ export default function RegisterButton({
         router.push(`/auth/login?next=/activity/${item.id}`);
         return;
       }
+      if (d.user.role === "admin") {
+        toast("Akun admin tidak dapat mendaftar sebagai relawan.", "error");
+        return;
+      }
       setName(d.user.name || "");
       const rawPhone = (d.user.phone || "").replace(/^\+?62/, "").replace(/^0/, "");
       setPhone(rawPhone);

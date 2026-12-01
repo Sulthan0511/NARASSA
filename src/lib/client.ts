@@ -8,7 +8,13 @@ export async function api<T = any>(
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Terjadi kesalahan, coba lagi.");
+  if (!res.ok) {
+  // For logout endpoint, ignore non‑ok responses to avoid UI errors
+  if (path.includes('/auth/logout')) {
+    return {} as any;
+  }
+  throw new Error(data.error || "Terjadi kesalahan, coba lagi.");
+}
   return data as T;
 }
 

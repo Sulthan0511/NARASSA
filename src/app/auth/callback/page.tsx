@@ -14,22 +14,72 @@ function CallbackInner() {
     async function handleAuth() {
       try {
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        const supabaseKey =
+          process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
         if (!supabaseUrl || !supabaseKey) {
-          throw new Error("Supabase URL / Anon Key tidak ditemukan.");
+          throw new Error("Supabase URL / API Key tidak ditemukan.");
         }
 
         const { createClient } = await import("@supabase/supabase-js");
         const supabase = createClient(supabaseUrl, supabaseKey);
-        const { data, error } = await supabase.auth.getSession();
 
-        if (error) throw error;
-        if (!data.session?.user) {
+        // Supabase OAuth PKCE: code comes as ?code= query param
+        // Hash fragment (#access_token=...) also possible for implicit flow
+        let session: any = null;
+
+        // 1. Try PKCE: exchange ?code= for a session
+        const code = new URLSearchParams(window.location.search).get("code");
+        if (code) {
+          const { data: codeData, error: codeError } =
+            await supabase.auth.exchangeCodeForSession(code);
+          if (codeError) throw codeError;
+          session = codeData.session;
+        }
+
+        // 2. Fallback: try hash fragment (#access_token=...)
+        if (!session) {
+          const hash = window.location.hash.substring(1);
+          if (hash) {
+            const params = new URLSearchParams(hash);
+            const accessToken = params.get("access_token");
+            const refreshToken = params.get("refresh_token") || "";
+            if (accessToken) {
+              const { data: tokenData, error: tokenError } =
+                await supabase.auth.setSession({
+                  access_token: accessToken,
+                  refresh_token: refreshToken,
+                });
+              if (tokenError) {
+                if (
+                  tokenError.message?.includes("Invalid API key") ||
+                  tokenError.status === 401
+                ) {
+                  throw new Error(
+                    "Konfigurasi Supabase tidak valid: NEXT_PUBLIC_SUPABASE_ANON_KEY salah atau kosong. Silakan periksa pengaturan di Supabase Dashboard → Settings → API."
+                  );
+                }
+                throw tokenError;
+              }
+              session = tokenData.session;
+            }
+          }
+        }
+
+        // 3. Last resort: check existing session (e.g. already set via cookie)
+        if (!session) {
+          const { data: sessionData, error: sessionError } =
+            await supabase.auth.getSession();
+          if (sessionError) throw sessionError;
+          session = sessionData.session;
+        }
+
+        if (!session?.user) {
           throw new Error("Tidak ada sesi login Google yang terdeteksi.");
         }
 
-        const user = data.session.user;
+        const user = session.user;
         const email = user.email;
         if (!email) throw new Error("Email akun Google tidak ditemukan.");
 

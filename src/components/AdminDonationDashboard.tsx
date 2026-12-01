@@ -344,7 +344,7 @@ export default function AdminDonationDashboard({
             <div>
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                 <Award className="w-4 h-4 text-amber-500" />
-                Tujuan Donasi Terbesar (Top Programs)
+                Tujuan Donasi Terbesar
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Program penggalangan dana dengan perolehan terbesar
@@ -423,7 +423,7 @@ export default function AdminDonationDashboard({
             <div className="pb-3 border-b border-slate-100">
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                 <PieChart className="w-4 h-4 text-teal-700" />
-                Alokasi Donasi per Kategori
+                Alokasi Donasi
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Persentase perolehan donasi berdasarkan sektor misi

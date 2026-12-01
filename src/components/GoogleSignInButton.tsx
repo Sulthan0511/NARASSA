@@ -46,41 +46,51 @@ export default function GoogleSignInButton({
     setBusy(true);
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey =
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-    if (supabaseUrl) {
+    if (supabaseUrl && supabaseKey) {
       try {
-        const redirectUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
-        const authorizeUrl = `${supabaseUrl}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectUrl)}`;
+        const { createClient } = await import("@supabase/supabase-js");
+        const supabase = createClient(supabaseUrl, supabaseKey);
 
-        // Uji endpoint authorize Supabase untuk mendeteksi apakah provider Google aktif
-        try {
-          const checkRes = await fetch(authorizeUrl, { method: "GET" });
-          if (!checkRes.ok) {
-            const errJson = await checkRes.json().catch(() => ({}));
-            if (
-              errJson.msg?.includes("not enabled") ||
-              errJson.error_code === "validation_failed" ||
-              errJson.code === 400
-            ) {
-              // Provider Google belum diaktifkan di Supabase Dashboard
-              // Jangan redirect ke halaman error JSON, buka modal SSO instan
-              setSupabaseDisabled(true);
-              setShowPrompt(true);
-              setBusy(false);
-              return;
-            }
+        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo,
+            skipBrowserRedirect: false,
+          },
+        });
+
+        if (error) {
+          // Provider not enabled — show manual SSO prompt
+          if (
+            error.message?.includes("not enabled") ||
+            error.message?.includes("validation_failed") ||
+            error.status === 400
+          ) {
+            setSupabaseDisabled(true);
+            setShowPrompt(true);
+            setBusy(false);
+            return;
           }
-          // Jika provider aktif dan tidak ada error 400, arahkan ke Google OAuth
-          window.location.href = authorizeUrl;
-          return;
-        } catch {
-          // Jika fetch terblokir oleh CORS karena redirect 302 ke accounts.google.com,
-          // itu berarti provider aktif dan siap diarahkan
-          window.location.href = authorizeUrl;
-          return;
+          throw error;
         }
-      } catch {
-        // Fallback ke modal SSO
+
+        // signInWithOAuth redirects the browser — if we reach here something went wrong
+        if (data?.url) {
+          window.location.href = data.url;
+        }
+        return;
+      } catch (err: any) {
+        // Network/CORS error means redirect happened — treat as success
+        // Otherwise fall through to manual prompt
+        if (!(err instanceof TypeError)) {
+          setSupabaseDisabled(true);
+        }
       }
     }
 

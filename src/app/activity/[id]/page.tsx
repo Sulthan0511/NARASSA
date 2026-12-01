@@ -1,17 +1,9 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
-  MapPin,
-  Calendar,
-  Clock,
-  Users,
-  BadgeCheck,
-  CheckCircle2,
-  Gift,
   ArrowLeft,
   Share2,
   Bookmark,
-  Building2,
 } from "lucide-react";
 import { getDB } from "@/lib/db";
 import { daysLeft } from "@/lib/format";
@@ -27,15 +19,7 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
   if (!item) notFound();
 
   const related = db.activities.filter((a) => a.id !== item.id).slice(0, 3);
-  const applications = db.applications.filter((a) => a.activityId === item.id);
   const sisaHari = daysLeft(item.deadline);
-
-  const volunteerList = applications.map((a) => ({
-    id: a.id,
-    name: a.name,
-    appliedDate: a.appliedDate,
-    status: a.status,
-  }));
 
   return (
     <div className="min-h-screen bg-sage pb-24 sm:pb-28">
@@ -81,32 +65,12 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
 
             {/* 2. Kartu Konten Mengambang (Rounded Top Card) Menimpa Banner */}
             <div className="-mt-6 relative bg-white rounded-3xl p-5 sm:p-7 space-y-5 border border-slate-200/80 shadow-xs">
-              {/* Kategori & Status */}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-black text-brand-dark bg-brand-light border border-brand-light px-2.5 py-1 rounded-full uppercase">
-                  {item.category}
-                </span>
-                <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
-                  {item.type}
-                </span>
-                {item.verified && (
-                  <span className="flex items-center gap-1 text-[10px] font-bold text-brand-dark bg-brand-light border border-brand-light px-2.5 py-1 rounded-full">
-                    <BadgeCheck className="w-3.5 h-3.5" /> Terverifikasi
-                  </span>
-                )}
-                {item.urgent && (
-                  <span className="text-[10px] font-bold text-white bg-red-600 px-2.5 py-1 rounded-full uppercase">
-                    Mendesak
-                  </span>
-                )}
-              </div>
-
               {/* Judul Kegiatan */}
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
                 {item.title}
               </h1>
 
-              {/* Tabs [Tentang] dan [Supporter] Ala Peduly */}
+              {/* Informasi Kegiatan */}
               <ActivityTabs
                 description={item.description}
                 organizer={item.organizer}
@@ -116,7 +80,6 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
                 registered={item.registered}
                 requirements={item.requirements}
                 perks={item.perks}
-                volunteers={volunteerList}
               />
             </div>
           </div>

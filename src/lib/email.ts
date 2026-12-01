@@ -38,7 +38,7 @@ function getSmtpConfig(): SmtpConfig {
     port: Number(process.env.SMTP_PORT) || 465,
     user: process.env.SMTP_USER || "",
     pass: process.env.SMTP_PASS || "",
-    from: process.env.SMTP_FROM || `"NARASSA Peduli" <noreply@narassa.id>`,
+    from: process.env.SMTP_FROM || `"NARASSA Indonesia" <narassaindonesia@gmail.com>`,
   };
 }
 
@@ -132,7 +132,7 @@ export async function sendDonationSubmittedEmail(params: {
 <body>
   <div class="card">
     <div class="header">
-      <h1>NARASSA Peduli</h1>
+      <h1>NARASSA Indonesia</h1>
       <p>Gerakan Kebaikan dan Solidaritas Sosial</p>
     </div>
     <div class="body">
@@ -176,7 +176,7 @@ export async function sendDonationSubmittedEmail(params: {
     </div>
     <div class="footer">
       <p>© ${new Date().getFullYear()} NARASSA Indonesia. Membina Generasi, Mengukir Kebaikan.</p>
-      <p>Pertanyaan atau kendala? Hubungi tim kami di <a href="mailto:support@narassa.id">support@narassa.id</a></p>
+      <p>Pertanyaan atau kendala? Hubungi tim kami di <a href="mailto:narassaindonesia@gmail.com">narassaindonesia@gmail.com</a></p>
     </div>
   </div>
 </body>
@@ -347,7 +347,7 @@ export async function sendVolunteerRegisteredEmail(params: {
     </div>
     <div class="footer">
       <p>© ${new Date().getFullYear()} NARASSA Indonesia. Bergerak Bersama Memberi Makna.</p>
-      <p>Pertanyaan? Hubungi koordinator di <a href="mailto:relawan@narassa.id">relawan@narassa.id</a></p>
+      <p>Pertanyaan? Hubungi koordinator di <a href="mailto:narassaindonesia@gmail.com">narassaindonesia@gmail.com</a></p>
     </div>
   </div>
 </body>

@@ -16,7 +16,9 @@ interface Props {
 const TABS = ["Donasi Saya", "Relawan Saya", "Pengaturan"];
 
 export default function ProfileTabs({ user, txs, apps, certs }: Props) {
-  const [tab, setTab] = useState(0);
+  const isAdmin = user.role === "admin";
+  const visibleTabs = isAdmin ? [{ index: 2, label: "Pengaturan" }] : TABS.map((label, index) => ({ index, label }));
+  const [tab, setTab] = useState(isAdmin ? 2 : 0);
   const [profile, setProfile] = useState({ name: user.name, phone: user.phone, city: user.city, bio: user.bio });
   const [pw, setPw] = useState({ oldPassword: "", newPassword: "" });
   const [busy, setBusy] = useState(false);
@@ -42,7 +44,9 @@ export default function ProfileTabs({ user, txs, apps, certs }: Props) {
     try {
       await api("/api/auth/change-password", { body: pw });
       toast("Password diubah. Silakan login kembali.", "warning");
-      await api("/api/auth/logout", { method: "POST" });
+      try {
+        await api("/api/auth/logout", { method: "POST" });
+      } catch {}
       router.push("/auth/login");
       router.refresh();
     } catch (err: any) {
@@ -62,15 +66,15 @@ export default function ProfileTabs({ user, txs, apps, certs }: Props) {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
       <div className="flex border-b border-slate-200 overflow-x-auto">
-        {TABS.map((t, i) => (
+        {visibleTabs.map((t) => (
           <button
-            key={t}
-            onClick={() => setTab(i)}
+            key={t.label}
+            onClick={() => setTab(t.index)}
             className={`px-4 py-3 text-xs font-bold whitespace-nowrap transition ${
-              tab === i ? "text-brand-dark border-b-2 border-brand bg-brand-soft" : "text-slate-500"
+              tab === t.index ? "text-brand-dark border-b-2 border-brand bg-brand-soft" : "text-slate-500"
             }`}
           >
-            {t}
+            {t.label}
           </button>
         ))}
       </div>

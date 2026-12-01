@@ -37,6 +37,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!user) {
     return error("Silakan login terlebih dahulu untuk berdonasi.", 401);
   }
+  if (user.role === "admin") {
+    return error("Akun admin tidak dapat melakukan donasi.", 403);
+  }
 
   // Nominal bebas (boleh desimal), dibulatkan ke 2 digit
   const amount = Math.round(Number(body.amount) * 100) / 100;

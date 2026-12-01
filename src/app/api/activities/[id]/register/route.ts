@@ -7,6 +7,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const { id } = await ctx.params;
   const user = await getSessionUser();
   if (!user) return error("Silakan login untuk mendaftar relawan.", 401);
+  if (user.role === "admin") return error("Akun admin tidak dapat mendaftar sebagai relawan.", 403);
   const body = await readBody<{ phone: string; motivation: string }>(req);
   if (!body.motivation?.trim()) return error("Motivasi wajib diisi.");
 

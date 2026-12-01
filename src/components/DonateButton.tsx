@@ -133,6 +133,10 @@ export default function DonateButton({
         router.push(`/auth/login?next=${encodeURIComponent(currentPath)}`);
         return;
       }
+      if (d.user.role === "admin") {
+        toast("Akun admin tidak dapat melakukan donasi.", "error");
+        return;
+      }
       setName(d.user.name || "");
       setEmail(d.user.email || "");
       const rawPhone = (d.user.phone || "").replace(/^\+?62/, "").replace(/^0/, "");
@@ -388,7 +392,7 @@ export default function DonateButton({
 
                 <div>
                   <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                    Alamat Email (untuk Tanda Terima &amp; Ucapan Terima Kasih)
+                 Email
                   </label>
                   <input
                     type="email"
@@ -400,7 +404,7 @@ export default function DonateButton({
                   />
                 </div>
 
-                {/* Pilihan Donasi Anonim (Hamba Allah) */}
+                {/* Pilihan Donasi Anonim */}
                 <label className="flex items-start gap-3 p-3 bg-brand-soft/70 hover:bg-brand-soft border border-brand-light rounded-2xl cursor-pointer transition select-none">
                   <input
                     type="checkbox"
@@ -410,10 +414,10 @@ export default function DonateButton({
                   />
                   <div className="text-xs">
                     <span className="font-extrabold text-slate-900 block">
-                      Donasi sebagai Donatur Anonim (Hamba Allah)
+                      Donasi sebagai Anonim 
                     </span>
                     <span className="text-[11px] text-slate-500 leading-relaxed block mt-0.5">
-                      Nama Anda akan disamarkan sebagai &quot;Hamba Allah / Donatur Anonim&quot; pada riwayat publik.
+                      Nama Anda akan disamarkan pada riwayat publik.
                     </span>
                   </div>
                 </label>
@@ -422,7 +426,7 @@ export default function DonateButton({
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <p className="text-[11px] text-amber-800 leading-relaxed font-medium">
-                    <strong>Perhatian:</strong> Pastikan nomor WhatsApp dan email yang Anda masukkan sudah benar dan aktif agar tanda terima donasi dan konfirmasi verifikasi admin dapat terkirim.
+                    <strong>Perhatian:</strong> Pastikan nomor WhatsApp dan email yang Anda masukkan sudah benar dan aktif agar tanda terima donasi dan konfirmasi dapat terkirim.
                   </p>
                 </div>
               </div>
@@ -431,10 +435,7 @@ export default function DonateButton({
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-extrabold text-slate-900">Metode Pembayaran</p>
-                  <span className="text-[10px] font-bold text-brand-dark bg-brand-light px-2.5 py-0.5 rounded-full border border-brand-light">
-                    Bebas Biaya Admin (Rp0)
-                  </span>
-                </div>
+                                  </div>
                 <div className="p-3.5 border-2 border-brand/20 bg-brand-soft/50 rounded-2xl flex items-center justify-between shadow-2xs">
                   <div className="flex items-center gap-3">
                     <span className="w-10 h-10 rounded-xl bg-brand text-white font-black text-xs flex items-center justify-center shadow-xs">
@@ -444,14 +445,9 @@ export default function DonateButton({
                       <p className="text-xs font-extrabold text-slate-900">
                         QRIS (GoPay, OVO, ShopeePay, BCA, Mandiri &amp; Semua Bank)
                       </p>
-                      <p className="text-[11px] text-brand-dark font-medium mt-0.5">
-                        Scan barcode instan · Otomatis &amp; Real-time
-                      </p>
-                    </div>
+                      </div>
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-brand-dark bg-brand-light px-2.5 py-1 rounded-full border border-brand-light">
-                    1 Pilihan Aktif
-                  </span>
+                  
                 </div>
               </div>
 
@@ -464,7 +460,7 @@ export default function DonateButton({
                     <span className="font-bold text-slate-900">{formatRupiah(finalAmt)}</span>
                   </div>
                   <div className="flex justify-between text-slate-600">
-                    <span>Biaya Transaksi (QRIS Pribadi)</span>
+                    <span>Biaya Transaksi</span>
                     <span className="font-bold text-emerald-600">Rp0</span>
                   </div>
                   <div className="flex justify-between text-sm font-black pt-2 border-t border-slate-200 text-slate-900">
@@ -520,54 +516,37 @@ export default function DonateButton({
                   <p className="text-[11px] text-slate-500 font-medium">Total Nominal Transfer:</p>
                   <p className="text-base font-black text-brand-dark">{formatRupiah(finalAmt)}</p>
                 </div>
-                <span className="text-[10px] font-black uppercase tracking-wider bg-brand text-white px-2.5 py-1 rounded-full">
-                  Pas Sesuai Nominal
-                </span>
+                
               </div>
 
               {/* Tampilan Khusus 1 QRIS Pribadi NARASSA Saja */}
               <div className="bg-slate-50 border border-slate-200 rounded-3xl p-4 text-center space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200 text-left">
                   <div>
-                    <p className="text-xs font-black text-slate-900">QRIS Resmi NARASSA</p>
+                    <p className="text-xs font-black text-slate-900">QRIS NARASSA</p>
                     <p className="text-[10px] text-slate-500">NMID: {qrisAccount.nmid}</p>
                   </div>
-                  <span className="text-[10px] font-bold text-brand-dark bg-brand-light px-2 py-0.5 rounded-md border border-brand-light">
-                    Bebas Biaya Admin
-                  </span>
+                  
                 </div>
 
-                {qrCodeUrl ? (
-                  <div className="inline-block p-2.5 bg-white rounded-2xl shadow-sm border border-slate-200">
-                    <img
-                      src={qrCodeUrl}
-                      alt="QRIS Donasi"
-                      className="w-48 h-48 mx-auto rounded-xl"
-                    />
-                  </div>
-                ) : (
-                  <div className="w-48 h-48 mx-auto bg-white rounded-2xl flex items-center justify-center text-slate-400">
-                    <QrCode className="w-12 h-12 animate-pulse" />
-                  </div>
-                )}
+                {/* Gambar QRIS Statis NARASSA */}
+                <div className="inline-block p-2.5 bg-white rounded-2xl shadow-sm border border-slate-200">
+                  <img
+                    src="/qris.png"
+                    alt="QRIS Resmi NARASSA"
+                    className="w-56 h-56 mx-auto rounded-xl object-contain"
+                  />
+                </div>
 
                 <div className="flex items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!qrCodeUrl) return;
-                      const a = document.createElement("a");
-                      a.href = qrCodeUrl;
-                      a.download = `QRIS-NARASSA-${item.id}.png`;
-                      document.body.appendChild(a);
-                      a.click();
-                      document.body.removeChild(a);
-                      toast("QRIS berhasil diunduh.");
-                    }}
+                  <a
+                    href="/qris.png"
+                    download="QRIS-NARASSA.png"
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-white text-xs font-bold text-slate-700 transition shadow-2xs"
+                    onClick={() => toast("QRIS berhasil diunduh.")}
                   >
                     <Download className="w-3.5 h-3.5 text-brand" /> Unduh QRIS
-                  </button>
+                  </a>
                   <button
                     type="button"
                     onClick={() => copyToClipboard(String(finalAmt))}
@@ -634,7 +613,7 @@ export default function DonateButton({
                       Klik untuk memilih tangkapan layar bukti transfer
                     </p>
                     <p className="text-[10px] text-slate-400">
-                      Format JPG / PNG (kompresi otomatis)
+                      Format JPG / PNG
                     </p>
                   </div>
                 )}

@@ -70,9 +70,9 @@ export default async function AdminPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+          
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              Panel Pengelola NARASSA
+              Admin NARASSA
             </h1>
           </div>
           <p className="text-xs text-slate-500">

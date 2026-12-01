@@ -1,25 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import {
-  Users,
-  Building2,
-  MapPin,
-  Calendar,
   CheckCircle2,
   Gift,
   FileText,
-  ShieldCheck,
   Award,
-  Sparkles,
 } from "lucide-react";
-
-export interface VolunteerItem {
-  id: string;
-  name: string;
-  appliedDate: string;
-  status: string;
-}
 
 export default function ActivityTabs({
   description,
@@ -30,7 +16,6 @@ export default function ActivityTabs({
   registered,
   requirements,
   perks,
-  volunteers,
 }: {
   description: string;
   organizer: string;
@@ -40,45 +25,11 @@ export default function ActivityTabs({
   registered: number;
   requirements: string[];
   perks: string[];
-  volunteers: VolunteerItem[];
 }) {
-  const [active, setActive] = useState<"Tentang" | "Supporter">("Tentang");
-
   const paragraphs = description.split(/\n+/).filter(Boolean);
 
   return (
-    <div className="space-y-5">
-      {/* Tab Navigasi Ala Peduly Screenshot 2 */}
-      <div className="flex border-b border-slate-200">
-        <button
-          type="button"
-          onClick={() => setActive("Tentang")}
-          className={`flex-1 py-3.5 text-center text-xs sm:text-sm font-extrabold transition relative ${
-            active === "Tentang" ? "text-brand-dark" : "text-slate-500 hover:text-slate-900"
-          }`}
-        >
-          <span>Tentang</span>
-          {active === "Tentang" && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-t-full" />
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActive("Supporter")}
-          className={`flex-1 py-3.5 text-center text-xs sm:text-sm font-extrabold transition relative ${
-            active === "Supporter" ? "text-brand-dark" : "text-slate-500 hover:text-slate-900"
-          }`}
-        >
-          <span>Supporter ({registered})</span>
-          {active === "Supporter" && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-t-full" />
-          )}
-        </button>
-      </div>
-
-      {/* Konten Tab */}
-      {active === "Tentang" && (
-        <div className="space-y-6">
+    <div className="space-y-6 pt-2 border-t border-slate-100">
           {/* Deskripsi Kegiatan */}
           <div className="space-y-3">
             <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
@@ -172,58 +123,6 @@ export default function ActivityTabs({
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {/* TAB 2: SUPPORTER / RELAWAN TERDAFTAR */}
-      {active === "Supporter" && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between pb-2">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
-              Relawan Terdaftar ({volunteers.length})
-            </h3>
-            <span className="text-xs text-slate-500 font-bold">
-              Kuota {quota} Peserta
-            </span>
-          </div>
-
-          {volunteers.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">
-              Belum ada relawan yang terdaftar. Jadilah yang pertama bergabung!
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {volunteers.map((v, i) => (
-                <div
-                  key={v.id || i}
-                  className="p-3.5 bg-white border border-slate-100 hover:border-slate-200 rounded-2xl flex items-center justify-between shadow-2xs transition"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center">
-                      {v.name.charAt(0)}
-                    </div>
-                    <div>
-                      <p className="text-xs font-extrabold text-slate-900">{v.name}</p>
-                      <p className="text-[10px] text-slate-400">Mendaftar pada {v.appliedDate}</p>
-                    </div>
-                  </div>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      v.status === "Diterima"
-                        ? "bg-emerald-100 text-emerald-800"
-                        : v.status === "Ditolak"
-                        ? "bg-rose-100 text-rose-800"
-                        : "bg-amber-100 text-amber-800"
-                    }`}
-                  >
-                    {v.status}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+      </div>
   );
 }
