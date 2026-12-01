@@ -1,48 +1,6 @@
-/**
- * ============================================================================
- *  src/lib/db.ts  —  LAPISAN AKSES DATA NARASSA (adapter)
- * ============================================================================
- *
- *  APA INI?
- *    Satu-satunya pintu baca/tulis data aplikasi. Semua halaman & API route
- *    memanggil `getDB()` (baca) dan `mutate()` (tulis) — TIDAK ada kode lain
- *    yang boleh menyentuh database secara langsung.
- *
- *  DUA MODE (dipilih otomatis dari environment variable):
- *    1. MODE SUPABASE (dipakai di Vercel / production)
- *       Env `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` terisi
- *       -> data dibaca/ditulis ke Postgres milik Supabase (gratis, free tier)
- *          lewat REST (PostgREST) memakai @supabase/supabase-js.
- *       -> Penulisan memakai fungsi database `sync_collection()` yang ada di
- *          `supabase/schema.sql` (upsert baris + hapus baris yang hilang).
- *
- *    2. MODE LOKAL / OFFLINE (tanpa env)
- *       -> data dibaca/ditulis ke `data/db.json` (seperti aplikasi awal),
- *          dipakai untuk pengembangan lokal tanpa koneksi Supabase.
- *
- *  KENAPA DIBUAT ADAPTER?
- *    Agar 39 file pemanggil (halaman + API) tidak perlu berubah: kontrak
- *    `getDB()` dan `mutate(fn)` tetap sama (hanya menjadi async karena
- *    jaringan). Di Vercel filesystem bersifat read-only, sehingga `db.json`
- *    TIDAK bisa dipakai untuk menyimpan data pendaftaran/donasi — maka
- *    Supabase menjadi penyimpanan permanen resmi.
- *
- *  KEAMANAN (free tier):
- *    - `SUPABASE_SERVICE_ROLE_KEY` HANYA untuk kode server (file ini tidak
- *      pernah di-import komponen "use client"). Jangan pakai awalan
- *      NEXT_PUBLIC_ untuk kedua env tersebut.
- *    - Row Level Security aktif di semua tabel tanpa policy -> client anon
- *      TIDAK bisa membaca/menulis apa pun; hanya service role (server) yang
- *      bisa, karena service role melewati RLS.
- *
- *  CATATAN KONSISTENSI:
- *    - Ada cache snapshot sangat pendek (2 detik) per instance serverless
- *      untuk mengurangi jumlah query. Setiap `mutate()` langsung membatalkan
- *      cache, sehingga data hasil tulis langsung terlihat di instance yang
- *      sama. Di instance lain maksimal telat ~2 detik.
- * ============================================================================
- */
+
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildSeed, DEFAULT_PAYMENT_ACCOUNTS } from "./seed";
@@ -89,7 +47,7 @@ export function getSupabaseClient(): SupabaseClient | null {
       "SUPABASE_URL tidak valid. Isi dengan Project URL dari Supabase, contoh: https://<project-ref>.supabase.co."
     );
   }
-  if (!['https:', 'http:'].includes(parsedUrl.protocol) || !parsedUrl.hostname) {
+  if (!["https:", "http:"].includes(parsedUrl.protocol) || !parsedUrl.hostname) {
     throw new Error(
       "SUPABASE_URL tidak valid. Isi dengan Project URL dari Supabase, contoh: https://<project-ref>.supabase.co."
     );
@@ -133,7 +91,9 @@ const state = ((globalThis as any).__narassaDb ??= {
 /* Fallback lokal (data/db.json) — mode dev tanpa Supabase                    */
 /* -------------------------------------------------------------------------- */
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "data")
+  : path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "db.json");
 let localDB: DB | null = null;
 
@@ -159,6 +119,7 @@ function loadLocal(): DB {
 
 function persistLocal(db: DB) {
   localDB = db;
+  if (process.env.VERCEL) return;
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     const tmp = DB_PATH + ".tmp";
@@ -174,7 +135,7 @@ function persistLocal(db: DB) {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Baca seluruh isi database (15 tabel) sebagai satu objek DB.
+ * Baca seluruh isi database (16 tabel) sebagai satu objek DB.
  * @returns Promise<DB> — wajib di-`await` dari route handler / server component.
  */
 export async function getDB(opts: { fresh?: boolean } = {}): Promise<DB> {
@@ -218,7 +179,13 @@ export async function getDB(opts: { fresh?: boolean } = {}): Promise<DB> {
 }
 
 async function fetchAll(client: SupabaseClient): Promise<DB> {
-  const localFallback = loadLocal() as unknown as Record<TableName, unknown[]>;
+  let localFallback: Record<TableName, unknown[]> | null = null;
+  const getFallback = () => {
+    if (!localFallback) {
+      localFallback = loadLocal() as unknown as Record<TableName, unknown[]>;
+    }
+    return localFallback;
+  };
 
   const pairs = await Promise.all(
     TABLES.map(async (table) => {
@@ -226,12 +193,12 @@ async function fetchAll(client: SupabaseClient): Promise<DB> {
         const { data, error } = await client.from(table).select("*");
         if (error) {
           console.warn(`[DB] Supabase tabel "${table}" error: ${error.message}. Menggunakan data lokal.`);
-          return [table, localFallback[table] ?? []] as const;
+          return [table, getFallback()[table] ?? []] as const;
         }
         return [table, data ?? []] as const;
       } catch (err: any) {
         console.warn(`[DB] Gagal fetch tabel "${table}" dari Supabase (${err?.message || "network error"}). Menggunakan data lokal.`);
-        return [table, localFallback[table] ?? []] as const;
+        return [table, getFallback()[table] ?? []] as const;
       }
     })
   );
@@ -251,7 +218,7 @@ async function fetchAll(client: SupabaseClient): Promise<DB> {
  * Cara kerja:
  *   1. Salin snapshot database (structuredClone).
  *   2. Jalankan fungsi Anda pada salinan kerja.
- *   3. Bandingkan 15 tabel — yang berubah saja yang dikirim ke Supabase.
+ *   3. Bandingkan 16 tabel — yang berubah saja yang dikirim ke Supabase.
  *   4. Kirim ke fungsi SQL `sync_collection()` (upsert seluruh baris pada
  *      tabel itu + hapus baris yang tidak ada lagi) -> atomik di sisi database.
  *   5. Batalkan cache.
@@ -267,7 +234,7 @@ export async function mutate<T>(fn: (db: DB) => T): Promise<T> {
   );
 
   if (changed.length > 0) {
-    persistLocal(db); // Selalu simpan salinan lokal sebagai backup aman
+    persistLocal(db); // Simpan salinan lokal di mode dev (di-skip otomatis saat di Vercel)
     const client = getSupabaseClient();
     if (client) {
       for (const table of changed) {
