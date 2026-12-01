@@ -11,10 +11,11 @@ export default async function ProfilePage() {
   const user = await getSessionUser();
   if (!user) redirect("/auth/login?next=/profile");
 
+  const isAdmin = user.role === "admin";
   const db = await getDB();
-  const myTx = db.txs.filter((t) => t.userId === user.id);
-  const myApps = db.applications.filter((a) => a.userId === user.id);
-  const myCerts = db.certificates.filter((c) => c.userId === user.id);
+  const myTx = isAdmin ? [] : db.txs.filter((t) => t.userId === user.id);
+  const myApps = isAdmin ? [] : db.applications.filter((a) => a.userId === user.id);
+  const myCerts = isAdmin ? [] : db.certificates.filter((c) => c.userId === user.id);
   const totalDonated = myTx.reduce((s, t) => s + t.amount, 0);
 
   const stats = [
@@ -33,9 +34,11 @@ export default async function ProfilePage() {
         <div className="flex-1 text-center sm:text-left space-y-1">
           <h1 className="text-xl font-black">{user.name}</h1>
           <p className="text-xs text-white/80">{user.email}</p>
-          <p className="text-[11px] font-mono bg-white/20 inline-block px-2 py-0.5 rounded">
-            {user.volunteerId}
-          </p>
+          {!isAdmin && (
+            <p className="text-[11px] font-mono bg-white/20 inline-block px-2 py-0.5 rounded">
+              {user.volunteerId}
+            </p>
+          )}
         </div>
         <div className="text-[11px] text-white/80 space-y-0.5 text-center sm:text-right">
           <p>Role: <strong className="uppercase">{user.role}</strong></p>
@@ -43,14 +46,16 @@ export default async function ProfilePage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {stats.map((s) => (
-          <div key={s.label} className="bg-white border border-slate-200 rounded-xl p-4 text-center">
-            <p className="text-lg font-black text-brand-dark">{s.value}</p>
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">{s.label}</p>
-          </div>
-        ))}
-      </div>
+      {!isAdmin && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {stats.map((s) => (
+            <div key={s.label} className="bg-white border border-slate-200 rounded-xl p-4 text-center">
+              <p className="text-lg font-black text-brand-dark">{s.value}</p>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">{s.label}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       <ProfileTabs
         user={{

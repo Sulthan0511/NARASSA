@@ -18,7 +18,6 @@ function FilterInner({ count, categories, regions }: Props) {
   const activeCategory = sp.get("category") || "Semua";
   const activeRegion = sp.get("region") || "Semua";
   const activeTime = sp.get("time") || "Semua";
-  const activeType = sp.get("type") || "Semua";
   const activeSort = sp.get("sort") || "terbaru";
 
   const push = (key: string, value: string) => {
@@ -34,8 +33,7 @@ function FilterInner({ count, categories, regions }: Props) {
     sp.get("q") ||
     (sp.get("category") && sp.get("category") !== "Semua") ||
     sp.get("region") ||
-    sp.get("time") ||
-    (sp.get("type") && sp.get("type") !== "Semua");
+    sp.get("time");
 
   const selectCls =
     "p-2.5 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-brand max-w-[46%] sm:max-w-none";
@@ -112,16 +110,6 @@ function FilterInner({ count, categories, regions }: Props) {
             <option value="7">7 Hari ke Depan</option>
             <option value="30">30 Hari ke Depan</option>
             <option value="lewat">Terlampaui</option>
-          </select>
-          <select
-            value={activeType}
-            onChange={(e) => push("type", e.target.value)}
-            className={selectCls}
-            aria-label="Format"
-          >
-            <option value="Semua">Semua Format</option>
-            <option value="On-site">On-site (Lokasi)</option>
-            <option value="Remote">Remote (Online)</option>
           </select>
           {hasFilter && (
             <button

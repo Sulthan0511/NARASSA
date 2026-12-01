@@ -54,8 +54,18 @@ export async function setSessionCookie(uid: string) {
 }
 
 export async function clearSessionCookie() {
-  const store = await cookies();
-  store.delete(COOKIE);
+  try {
+    const store = await cookies();
+    store.set(COOKIE, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+    });
+    store.delete(COOKIE);
+  } catch (e) {
+    console.warn("clearSessionCookie warning:", e);
+  }
 }
 
 export async function getSessionUser(): Promise<User | null> {
