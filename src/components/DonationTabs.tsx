@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Users, Target, CalendarClock, ShieldCheck, Heart, Sparkles, CheckCircle2 } from "lucide-react";
+import { Users, Target, CalendarClock, ShieldCheck, Heart, CheckCircle2 } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 
 export interface FeedItem {
@@ -75,11 +75,11 @@ export default function DonationTabs({
 
       {/* Konten Tab */}
       <div className="py-2">
-        {/* TAB 1: TENTANG KAMPANYE */}
+        {/* TAB 1: TENTANG */}
         {active === "Tentang" && (
           <div className="space-y-4">
             <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
-              Tentang Kampanye
+              Tentang
             </h3>
             <div className="text-sm text-slate-600 leading-relaxed space-y-3 font-normal">
               {paragraphs.map((p, idx) => (
@@ -104,7 +104,7 @@ export default function DonationTabs({
           <div className="space-y-3">
             <div className="flex items-center justify-between pb-2">
               <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
-                Para Orang Baik ({txs.length} Riwayat Terkini)
+                {txs.length} Riwayat Terkini
               </h3>
               <span className="text-xs text-slate-500 font-bold">
                 Total {donors} Donatur
@@ -113,7 +113,7 @@ export default function DonationTabs({
 
             {txs.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">
-                Jadilah orang baik pertama yang berdonasi untuk program ini!
+                Jadilah orang pertama yang berdonasi untuk program ini!
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -149,7 +149,7 @@ export default function DonationTabs({
           <div className="space-y-3">
             {feed.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">
-                Belum ada pembaruan kabar terbaru untuk kampanye ini.
+                Belum ada pembaruan kabar terbaru untuk program ini.
               </div>
             ) : (
               feed.map((f) => (

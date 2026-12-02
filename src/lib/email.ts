@@ -110,75 +110,65 @@ export async function sendDonationSubmittedEmail(params: {
 <html>
 <head>
   <meta charset="utf-8">
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 24px; }
-    .card { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-    .header { background: linear-gradient(135deg, #0f766e, #0d9488); padding: 32px 28px; text-align: center; color: #ffffff; }
-    .header h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
-    .header p { margin: 8px 0 0; font-size: 14px; opacity: 0.9; }
-    .body { padding: 28px; }
-    .lead { font-size: 15px; line-height: 1.6; color: #334155; }
-    .info-box { background: #f0fdfa; border: 1px solid #ccfbf1; border-radius: 12px; padding: 20px; margin: 20px 0; }
-    .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13px; }
-    .info-row:last-child { border-bottom: none; }
-    .label { color: #64748b; font-weight: 500; }
-    .value { color: #0f172a; font-weight: 700; text-align: right; }
-    .badge { display: inline-block; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
-    .amount-highlight { font-size: 20px; color: #0f766e; font-weight: 800; }
-    .footer { padding: 20px 28px; background: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #94a3b8; }
-    .footer a { color: #0f766e; text-decoration: none; font-weight: 600; }
-  </style>
 </head>
-<body>
-  <div class="card">
-    <div class="header">
-      <h1>NARASSA Indonesia</h1>
-      <p>Gerakan Kebaikan dan Solidaritas Sosial</p>
-    </div>
-    <div class="body">
-      <p class="lead">Halo <strong>${params.donorName}</strong>,</p>
-      <p class="lead">
-        Terima kasih yang sebesar-besarnya atas kebaikan dan kepedulian Anda. Bukti donasi yang Anda kirimkan telah berhasil kami terima dan saat ini sedang dalam proses verifikasi oleh tim administrasi NARASSA.
-      </p>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f6f8f5; color: #1e293b; margin: 0; padding: 24px;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden;">
+    <tr>
+      <td style="background: linear-gradient(135deg, #142818, #1E7F3B); background-color: #142818; padding: 30px 28px; text-align: center; color: #ffffff;">
+        <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">NARASSA Indonesia</h1>
+        <p style="margin: 8px 0 0; font-size: 14px; color: #dcf0e3;">Gerakan Kebaikan dan Solidaritas Sosial</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 28px;">
+        <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 12px;">Halo <strong>${params.donorName}</strong>,</p>
+        <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 20px;">
+          Terima kasih yang sebesar-besarnya atas kebaikan dan kepedulian Anda. Bukti donasi yang Anda kirimkan telah berhasil kami terima dan saat ini sedang dalam proses verifikasi oleh tim administrasi NARASSA.
+        </p>
 
-      <div class="info-box">
-        <div class="info-row">
-          <span class="label">Program Donasi</span>
-          <span class="value">${params.campaignTitle}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Nominal Donasi</span>
-          <span class="value amount-highlight">${params.amount}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Metode Pembayaran</span>
-          <span class="value">${params.method}</span>
-        </div>
-        ${params.reference ? `
-        <div class="info-row">
-          <span class="label">No. Referensi Transfer</span>
-          <span class="value">${params.reference}</span>
-        </div>
-        ` : ""}
-        <div class="info-row">
-          <span class="label">ID Transaksi</span>
-          <span class="value">${params.txId}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Status</span>
-          <span class="value"><span class="badge">Menunggu Verifikasi Admin</span></span>
-        </div>
-      </div>
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background: #f2f8f4; border: 1px solid #dcf0e3; border-radius: 12px; padding: 16px 20px; margin: 0 0 20px;">
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px; width: 42%;">Program Donasi</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; color: #0f172a; font-size: 13px; font-weight: 700; text-align: right;">${params.campaignTitle}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px;">Nominal Donasi</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; color: #1E7F3B; font-size: 18px; font-weight: 800; text-align: right;">${params.amount}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px;">Metode Pembayaran</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; color: #0f172a; font-size: 13px; font-weight: 700; text-align: right;">${params.method}</td>
+          </tr>
+          ${params.reference ? `
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px;">No. Referensi</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; color: #0f172a; font-size: 13px; font-weight: 700; text-align: right;">${params.reference}</td>
+          </tr>
+          ` : ""}
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px;">ID Transaksi</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; color: #0f172a; font-size: 13px; font-weight: 700; font-family: monospace; text-align: right;">${params.txId}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 0; color: #64748b; font-size: 13px;">Status</td>
+            <td style="padding: 10px 0 10px 12px; text-align: right;">
+              <span style="display: inline-block; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px;">Menunggu Verifikasi Admin</span>
+            </td>
+          </tr>
+        </table>
 
-      <p class="lead" style="font-size: 13px; color: #64748b;">
-        Setelah diverifikasi oleh staf admin kami, Anda akan menerima email konfirmasi bahwa dana donasi telah resmi disalurkan ke dalam program terkait.
-      </p>
-    </div>
-    <div class="footer">
-      <p>© ${new Date().getFullYear()} NARASSA Indonesia. Membina Generasi, Mengukir Kebaikan.</p>
-      <p>Pertanyaan atau kendala? Hubungi tim kami di <a href="mailto:narassaindonesia@gmail.com">narassaindonesia@gmail.com</a></p>
-    </div>
-  </div>
+        <p style="font-size: 13px; line-height: 1.6; color: #64748b; margin: 0;">
+          Setelah diverifikasi oleh staf admin kami, Anda akan menerima email konfirmasi bahwa dana donasi telah resmi disalurkan ke dalam program terkait.
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 18px 28px; background: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #94a3b8;">
+        <p style="margin: 0 0 6px;">© ${new Date().getFullYear()} NARASSA Indonesia. Membina Generasi, Mengukir Kebaikan.</p>
+        <p style="margin: 0;">Pertanyaan atau kendala? Hubungi tim kami di <a href="mailto:narassaindonesia@gmail.com" style="color: #1E7F3B; text-decoration: none; font-weight: 600;">narassaindonesia@gmail.com</a></p>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>
   `;
@@ -202,63 +192,54 @@ export async function sendDonationConfirmedEmail(params: {
 <html>
 <head>
   <meta charset="utf-8">
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 24px; }
-    .card { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-    .header { background: linear-gradient(135deg, #059669, #10b981); padding: 32px 28px; text-align: center; color: #ffffff; }
-    .header h1 { margin: 0; font-size: 24px; font-weight: 800; }
-    .header p { margin: 8px 0 0; font-size: 14px; opacity: 0.9; }
-    .body { padding: 28px; }
-    .lead { font-size: 15px; line-height: 1.6; color: #334155; }
-    .info-box { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 20px; margin: 20px 0; }
-    .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #cbd5e1; font-size: 13px; }
-    .info-row:last-child { border-bottom: none; }
-    .label { color: #64748b; font-weight: 500; }
-    .value { color: #0f172a; font-weight: 700; text-align: right; }
-    .badge { display: inline-block; background: #d1fae5; color: #065f46; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
-    .amount-highlight { font-size: 20px; color: #059669; font-weight: 800; }
-    .footer { padding: 20px 28px; background: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #94a3b8; }
-  </style>
 </head>
-<body>
-  <div class="card">
-    <div class="header">
-      <h1>✓ Donasi Dikonfirmasi</h1>
-      <p>NARASSA Peduli Kemanusiaan</p>
-    </div>
-    <div class="body">
-      <p class="lead">Halo <strong>${params.donorName}</strong>,</p>
-      <p class="lead">
-        Kabar baik! Donasi Anda telah berhasil <strong>diverifikasi dan disetujui</strong> oleh tim kami. Bantuan Anda kini telah masuk ke dalam dana terkumpul program dan siap disalurkan kepada mereka yang membutuhkan.
-      </p>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f6f8f5; color: #1e293b; margin: 0; padding: 24px;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden;">
+    <tr>
+      <td style="background: linear-gradient(135deg, #142818, #1E7F3B); background-color: #1E7F3B; padding: 30px 28px; text-align: center; color: #ffffff;">
+        <h1 style="margin: 0; font-size: 24px; font-weight: 800;">✓ Donasi Dikonfirmasi</h1>
+        <p style="margin: 8px 0 0; font-size: 14px; color: #dcf0e3;">NARASSA Indonesia</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 28px;">
+        <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 12px;">Halo <strong>${params.donorName}</strong>,</p>
+        <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 20px;">
+          Kabar baik! Donasi Anda telah berhasil <strong>diverifikasi dan disetujui</strong> oleh tim kami. Bantuan Anda kini telah masuk ke dalam dana terkumpul program dan siap disalurkan kepada mereka yang membutuhkan.
+        </p>
 
-      <div class="info-box">
-        <div class="info-row">
-          <span class="label">Program Tujuan</span>
-          <span class="value">${params.campaignTitle}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Dana Diterima</span>
-          <span class="value amount-highlight">${params.amount}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">ID Transaksi</span>
-          <span class="value">${params.txId}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Status</span>
-          <span class="value"><span class="badge">✓ Terkonfirmasi</span></span>
-        </div>
-      </div>
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background: #f2f8f4; border: 1px solid #a7f3d0; border-radius: 12px; padding: 16px 20px; margin: 0 0 20px;">
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px; width: 42%;">Program Tujuan</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; color: #0f172a; font-size: 13px; font-weight: 700; text-align: right;">${params.campaignTitle}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px;">Dana Diterima</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; color: #1E7F3B; font-size: 18px; font-weight: 800; text-align: right;">${params.amount}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px;">ID Transaksi</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; color: #0f172a; font-size: 13px; font-weight: 700; font-family: monospace; text-align: right;">${params.txId}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 0; color: #64748b; font-size: 13px;">Status</td>
+            <td style="padding: 10px 0 10px 12px; text-align: right;">
+              <span style="display: inline-block; background: #d1fae5; color: #065f46; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px;">✓ Terkonfirmasi</span>
+            </td>
+          </tr>
+        </table>
 
-      <p class="lead" style="font-size: 14px; color: #334155;">
-        Setiap rupiah yang Anda titipkan sangat berarti dalam mewujudkan harapan bagi saudara-saudara kita. Semoga kebaikan Anda dibalas dengan keberkahan berlipat ganda.
-      </p>
-    </div>
-    <div class="footer">
-      <p>© ${new Date().getFullYear()} NARASSA Indonesia. Terima kasih atas ketulusan Anda.</p>
-    </div>
-  </div>
+        <p style="font-size: 14px; line-height: 1.6; color: #334155; margin: 0;">
+          Setiap rupiah yang Anda titipkan sangat berarti dalam mewujudkan harapan bagi saudara-saudara kita. Semoga kebaikan Anda dibalas dengan keberkahan berlipat ganda.
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 18px 28px; background: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #94a3b8;">
+        <p style="margin: 0;">© ${new Date().getFullYear()} NARASSA Indonesia. Terima kasih atas ketulusan Anda.</p>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>
   `;
@@ -284,72 +265,63 @@ export async function sendVolunteerRegisteredEmail(params: {
 <html>
 <head>
   <meta charset="utf-8">
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 24px; }
-    .card { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-    .header { background: linear-gradient(135deg, #0369a1, #0284c7); padding: 32px 28px; text-align: center; color: #ffffff; }
-    .header h1 { margin: 0; font-size: 24px; font-weight: 800; }
-    .header p { margin: 8px 0 0; font-size: 14px; opacity: 0.9; }
-    .body { padding: 28px; }
-    .lead { font-size: 15px; line-height: 1.6; color: #334155; }
-    .info-box { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px; padding: 20px; margin: 20px 0; }
-    .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13px; }
-    .info-row:last-child { border-bottom: none; }
-    .label { color: #64748b; font-weight: 500; }
-    .value { color: #0f172a; font-weight: 700; text-align: right; }
-    .badge { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
-    .footer { padding: 20px 28px; background: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #94a3b8; }
-    .footer a { color: #0284c7; text-decoration: none; font-weight: 600; }
-  </style>
 </head>
-<body>
-  <div class="card">
-    <div class="header">
-      <h1>Selamat Bergabung!</h1>
-      <p>Komunitas Relawan NARASSA Indonesia</p>
-    </div>
-    <div class="body">
-      <p class="lead">Halo <strong>${params.volunteerName}</strong>,</p>
-      <p class="lead">
-        Terima kasih telah bersedia meluangkan waktu dan energi untuk sesama. Pendaftaran Anda untuk kegiatan kerelawanan <strong>"${params.activityTitle}"</strong> telah kami terima!
-      </p>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f6f8f5; color: #1e293b; margin: 0; padding: 24px;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden;">
+    <tr>
+      <td style="background: linear-gradient(135deg, #142818, #1E7F3B); background-color: #142818; padding: 30px 28px; text-align: center; color: #ffffff;">
+        <h1 style="margin: 0; font-size: 24px; font-weight: 800;">Selamat Bergabung!</h1>
+        <p style="margin: 8px 0 0; font-size: 14px; color: #dcf0e3;">Komunitas Relawan NARASSA Indonesia</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 28px;">
+        <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 12px;">Halo <strong>${params.volunteerName}</strong>,</p>
+        <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 20px;">
+          Terima kasih telah bersedia meluangkan waktu dan energi untuk sesama. Pendaftaran Anda untuk kegiatan kerelawanan <strong>"${params.activityTitle}"</strong> telah kami terima!
+        </p>
 
-      <div class="info-box">
-        <div class="info-row">
-          <span class="label">Nama Kegiatan</span>
-          <span class="value">${params.activityTitle}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Kategori</span>
-          <span class="value"><span class="badge">${params.category}</span></span>
-        </div>
-        <div class="info-row">
-          <span class="label">Waktu / Tanggal</span>
-          <span class="value">${params.date}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Lokasi</span>
-          <span class="value">${params.location}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">ID Relawan</span>
-          <span class="value">${params.volunteerId}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">Status Pendaftaran</span>
-          <span class="value" style="color: #b45309; font-weight: 700;">Menunggu Seleksi Admin</span>
-        </div>
-      </div>
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background: #f2f8f4; border: 1px solid #dcf0e3; border-radius: 12px; padding: 16px 20px; margin: 0 0 20px;">
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px; width: 42%;">Nama Kegiatan</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; color: #0f172a; font-size: 13px; font-weight: 700; text-align: right;">${params.activityTitle}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px;">Kategori</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; text-align: right;">
+              <span style="display: inline-block; background: #dcf0e3; color: #142818; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;">${params.category}</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px;">Waktu / Tanggal</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; color: #0f172a; font-size: 13px; font-weight: 700; text-align: right;">${params.date}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px;">Lokasi</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; color: #0f172a; font-size: 13px; font-weight: 700; text-align: right;">${params.location}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 0; border-bottom: 1px dashed #cbd5e1; color: #64748b; font-size: 13px;">ID Relawan</td>
+            <td style="padding: 10px 0 10px 12px; border-bottom: 1px dashed #cbd5e1; color: #0f172a; font-size: 13px; font-weight: 700; font-family: monospace; text-align: right;">${params.volunteerId}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 0; color: #64748b; font-size: 13px;">Status Pendaftaran</td>
+            <td style="padding: 10px 0 10px 12px; text-align: right; color: #b45309; font-size: 13px; font-weight: 700;">Menunggu Seleksi Admin</td>
+          </tr>
+        </table>
 
-      <p class="lead" style="font-size: 13px; color: #64748b;">
-        Tim panitia akan meninjau motivasi pendaftaran Anda. Informasi teknis pelaksanaan dan grup koordinasi akan diperbarui melalui dashboard akun NARASSA Anda.
-      </p>
-    </div>
-    <div class="footer">
-      <p>© ${new Date().getFullYear()} NARASSA Indonesia. Bergerak Bersama Memberi Makna.</p>
-      <p>Pertanyaan? Hubungi koordinator di <a href="mailto:narassaindonesia@gmail.com">narassaindonesia@gmail.com</a></p>
-    </div>
-  </div>
+        <p style="font-size: 13px; line-height: 1.6; color: #64748b; margin: 0;">
+          Tim panitia akan meninjau motivasi pendaftaran Anda. Informasi teknis pelaksanaan dan grup koordinasi akan diperbarui melalui dashboard akun NARASSA Anda.
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 18px 28px; background: #f8fafc; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #94a3b8;">
+        <p style="margin: 0 0 6px;">© ${new Date().getFullYear()} NARASSA Indonesia. Bergerak Bersama Memberi Makna.</p>
+        <p style="margin: 0;">Pertanyaan? Hubungi koordinator di <a href="mailto:narassaindonesia@gmail.com" style="color: #1E7F3B; text-decoration: none; font-weight: 600;">narassaindonesia@gmail.com</a></p>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>
   `;

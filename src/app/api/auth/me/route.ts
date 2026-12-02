@@ -11,6 +11,7 @@ export async function GET() {
       email: user.email,
       role: user.role,
       volunteerId: user.volunteerId,
+      avatar: user.avatar || "",
     },
   });
 }

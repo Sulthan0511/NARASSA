@@ -422,7 +422,6 @@ export default function DonateButton({
                   </div>
                 </label>
 
-                {/* Kotak Peringatan / Perhatian Ala Peduly */}
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <p className="text-[11px] text-amber-800 leading-relaxed font-medium">

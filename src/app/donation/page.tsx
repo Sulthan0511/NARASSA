@@ -15,8 +15,13 @@ export default async function DonationPage({
   const db = await getDB();
   let items = [...db.donations];
 
-  if (sp.category && sp.category !== "Semua")
-    items = items.filter((d) => d.category.toLowerCase() === sp.category!.toLowerCase());
+  if (sp.category && sp.category !== "Semua") {
+    if (sp.category === "Mendesak") {
+      items = items.filter((d) => d.urgent || d.category.toLowerCase() === "mendesak");
+    } else {
+      items = items.filter((d) => d.category.toLowerCase() === sp.category!.toLowerCase());
+    }
+  }
   if (sp.q) {
     const q = sp.q.toLowerCase();
     items = items.filter(
@@ -30,31 +35,27 @@ export default async function DonationPage({
   else if (sp.sort === "terdekat")
     items.sort((a, b) => +new Date(a.endDate) - +new Date(b.endDate));
   else if (sp.sort === "progress")
-    items.sort((a, b) => b.collected / b.target - a.collected / a.target);
+    items.sort((a, b) => b.collected / Math.max(1, b.target) - a.collected / Math.max(1, a.target));
   else items.sort((a, b) => Number(b.featured) - Number(a.featured));
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
-          Program Donasi Online &amp; Galang Dana Terpercaya
-        </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Salurkan kepedulian Anda secara terbuka dan 100% aman.
-        </p>
+    <div className="pb-20 bg-[#F6F8F5] min-h-screen">
+      <DonationFilter count={items.length} />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        {items.length === 0 ? (
+          <EmptyState
+            title="Tidak ada program donasi yang cocok"
+            hint="Coba ubah kata kunci atau kategori."
+          />
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {items.map((d) => (
+              <DonationCard key={d.id} item={d} />
+            ))}
+          </div>
+        )}
       </div>
-
-      <DonationFilter />
-
-      {items.length === 0 ? (
-        <EmptyState title="Tidak ada program donasi yang cocok" hint="Coba ubah kata kunci atau kategori." />
-      ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {items.map((d) => (
-            <DonationCard key={d.id} item={d} />
-          ))}
-        </div>
-      )}
     </div>
   );
 }

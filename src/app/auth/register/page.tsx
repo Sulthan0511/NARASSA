@@ -3,12 +3,13 @@
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Heart, User, Mail, Phone, Lock } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Lock, Mail, Phone, User } from "lucide-react";
 import { api, toast } from "@/lib/client";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 function RegisterInner() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
+  const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   const sp = useSearchParams();
@@ -30,23 +31,27 @@ function RegisterInner() {
   };
 
   const field =
-    "flex items-center border rounded-lg mt-1 focus-within:ring-2 focus-within:ring-brand";
-  const icon = "w-4 h-4 text-slate-400 ml-2.5";
-  const input = "w-full p-2.5 focus:outline-none bg-transparent";
+    "flex items-center border border-slate-200 rounded-xl mt-1.5 bg-white focus-within:ring-2 focus-within:ring-[#1E7F3B] focus-within:border-[#1E7F3B] transition";
+  const icon = "w-4 h-4 text-slate-400 ml-3 shrink-0";
+  const input = "w-full p-3 focus:outline-none bg-transparent text-slate-800 text-xs sm:text-sm";
+  const labelCls = "text-[11px] font-extrabold tracking-wider text-slate-600 uppercase block";
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4 py-10">
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-sm">
+    <div className="min-h-[82vh] bg-gradient-to-br from-[#E6F4EA] via-[#F4FAF5] to-[#E3F1E7] flex items-center justify-center px-4 py-12">
+      <div className="bg-white border border-slate-100 rounded-3xl w-full max-w-md p-7 sm:p-8 space-y-5 shadow-xl">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 bg-brand rounded-2xl flex items-center justify-center mx-auto">
-            <Heart className="w-6 h-6 fill-white text-white" />
+          <div className="w-14 h-14 bg-[#EDF7EF] rounded-2xl flex items-center justify-center mx-auto border border-[#DCF0E3]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-narassa-icon.svg" alt="NARASSA" className="h-9 w-auto" />
           </div>
-          <h1 className="font-black text-slate-900 text-lg">Daftar Akun Baru</h1>
-          <p className="text-xs text-slate-500">Satu akun untuk donasi &amp; kegiatan relawan.</p>
+          <h1 className="font-black text-[#111813] text-xl sm:text-2xl tracking-tight">
+            Daftar Akun Baru
+          </h1>
+          <p className="text-xs sm:text-sm text-[#4B5563]">Nyalakan Aksi Rangkul Asa</p>
         </div>
 
         {/* Google SSO Button */}
-        <div className="space-y-3">
+        <div className="space-y-4">
           <GoogleSignInButton next={next} action="register" />
 
           <div className="flex items-center gap-3">
@@ -58,9 +63,9 @@ function RegisterInner() {
           </div>
         </div>
 
-        <form onSubmit={submit} className="space-y-3 text-xs">
+        <form onSubmit={submit} className="space-y-3.5 text-xs">
           <div>
-            <label className="font-bold text-slate-700">Nama Lengkap</label>
+            <label className={labelCls}>Nama Lengkap</label>
             <div className={field}>
               <User className={icon} />
               <input
@@ -73,7 +78,7 @@ function RegisterInner() {
             </div>
           </div>
           <div>
-            <label className="font-bold text-slate-700">Email</label>
+            <label className={labelCls}>Email</label>
             <div className={field}>
               <Mail className={icon} />
               <input
@@ -87,7 +92,7 @@ function RegisterInner() {
             </div>
           </div>
           <div>
-            <label className="font-bold text-slate-700">No. HP / WA</label>
+            <label className={labelCls}>No. HP / WA</label>
             <div className={field}>
               <Phone className={icon} />
               <input
@@ -100,11 +105,11 @@ function RegisterInner() {
             </div>
           </div>
           <div>
-            <label className="font-bold text-slate-700">Password</label>
+            <label className={labelCls}>Password</label>
             <div className={field}>
               <Lock className={icon} />
               <input
-                type="password"
+                type={showPw ? "text" : "password"}
                 required
                 minLength={6}
                 value={form.password}
@@ -112,22 +117,32 @@ function RegisterInner() {
                 placeholder="Minimal 6 karakter"
                 className={input}
               />
+              <button
+                type="button"
+                onClick={() => setShowPw((v) => !v)}
+                className="p-2.5 text-slate-400 hover:text-slate-600 mr-1"
+                aria-label="Tampilkan password"
+              >
+                {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
           </div>
+
           <button
             type="submit"
             disabled={busy}
-            className="w-full py-2.5 bg-brand hover:bg-brand-dark text-white font-bold rounded-lg disabled:opacity-60 cursor-pointer"
+            className="w-full py-3 mt-1 bg-gradient-to-r from-[#142818] to-[#1E7F3B] hover:opacity-95 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
           >
-            {busy ? "Memproses..." : "Daftar Sekarang"}
+            <span>{busy ? "Memproses..." : "Daftar Sekarang"}</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <p className="text-xs text-center text-slate-500">
+        <p className="text-xs text-center text-[#4B5563] pt-2 border-t border-slate-100">
           Sudah punya akun?{" "}
           <Link
             href={next !== "/" ? `/auth/login?next=${encodeURIComponent(next)}` : "/auth/login"}
-            className="text-brand-dark font-bold hover:underline"
+            className="text-[#1E7F3B] font-extrabold hover:underline"
           >
             Masuk
           </Link>

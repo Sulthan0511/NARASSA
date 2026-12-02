@@ -66,30 +66,23 @@ export default async function ActivityPage({
   else items.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-      <div className="max-w-2xl">
-        <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
-          Cari Kegiatan Relawan
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
-          Temukan dan ikuti aksi relawan berdampak sosial di seluruh Indonesia.
-        </p>
-      </div>
-
+    <div className="pb-20 bg-[#F6F8F5] min-h-screen">
       <ActivityFilter count={items.length} categories={categories} regions={regions} />
 
-      {items.length === 0 ? (
-        <EmptyState
-          title="Tidak ada kegiatan yang cocok"
-          hint="Coba ubah kata kunci, kategori, atau filter lainnya."
-        />
-      ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {items.map((a) => (
-            <ActivityCard key={a.id} item={a} />
-          ))}
-        </div>
-      )}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        {items.length === 0 ? (
+          <EmptyState
+            title="Tidak ada kegiatan yang cocok"
+            hint="Coba ubah kata kunci, kategori, atau filter lainnya."
+          />
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {items.map((a) => (
+              <ActivityCard key={a.id} item={a} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
