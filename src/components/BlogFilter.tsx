@@ -67,7 +67,7 @@ function FilterInner({ categories, count }: { categories: string[]; count: numbe
           </form>
 
           {/* Category Tabs at Top inside Hero */}
-          <div className="overflow-x-auto no-scrollbar pt-1">
+          <div className="w-full max-w-full overflow-x-auto no-scrollbar pt-1">
             <div className="inline-flex items-center justify-center gap-2 min-w-max px-2">
               {categories.map((c) => {
                 const active = activeCategory === c;

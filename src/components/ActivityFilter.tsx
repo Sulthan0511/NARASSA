@@ -79,7 +79,7 @@ function FilterInner({ count, categories, regions }: Props) {
           </form>
 
           {/* Category Pills inside Hero */}
-          <div className="overflow-x-auto no-scrollbar pt-1">
+          <div className="w-full max-w-full overflow-x-auto no-scrollbar pt-1">
             <div className="inline-flex items-center justify-center gap-2 min-w-max px-2">
               {categories.map((c) => {
                 const active = activeCategory === c;

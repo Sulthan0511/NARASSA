@@ -118,11 +118,11 @@ export default function Header() {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
-    <header className="sticky top-3 z-40 px-4 sm:px-6 lg:px-8 pointer-events-none">
-      <div className="max-w-7xl mx-auto bg-white/75 backdrop-blur-xl border border-white/60 shadow-[0_8px_32px_rgba(0,0,0,0.12)] rounded-full px-4 sm:px-6 pointer-events-auto">
-        <div className="flex items-center justify-between h-16 gap-4">
+    <header className="sticky top-3 z-40 px-3 sm:px-6 lg:px-8 pointer-events-none">
+      <div className="max-w-7xl mx-auto bg-white/75 backdrop-blur-xl border border-white/60 shadow-[0_8px_32px_rgba(0,0,0,0.12)] rounded-full px-3 sm:px-6 pointer-events-auto">
+        <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-4">
           {/* --- Brand Logo --- */}
-          <Link href="/" className="shrink-0 flex items-center gap-2.5" aria-label="NARASSA — Beranda">
+          <Link href="/" className="shrink-0 flex items-center gap-2 sm:gap-2.5 min-w-0" aria-label="NARASSA — Beranda">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo-narassa-icon.svg"
@@ -130,10 +130,10 @@ export default function Header() {
               width={40}
               height={36}
               fetchPriority="high"
-              className="h-9 w-auto"
+              className="h-7 sm:h-9 w-auto shrink-0"
             />
-            <div className="flex flex-col">
-              <span className="font-black text-lg tracking-tight text-[#142818] leading-none">
+            <div className="flex flex-col min-w-0">
+              <span className="font-black text-base sm:text-lg tracking-tight text-[#142818] leading-none">
                 NARASSA
               </span>
             </div>
@@ -189,7 +189,7 @@ export default function Header() {
           </nav>
 
           {/* --- Right: bell + profile --- */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Notification bell */}
             <div className="relative" data-dropdown>
               <button
@@ -198,7 +198,7 @@ export default function Header() {
                   setNotifOpen(!notifOpen);
                   if (!notifOpen) markRead();
                 }}
-                className="w-9 h-9 rounded-full border border-slate-200 hover:bg-[#F6F8F5] text-slate-600 hover:text-[#1E7F3B] relative flex items-center justify-center transition-colors"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 hover:bg-[#F6F8F5] text-slate-600 hover:text-[#1E7F3B] relative flex items-center justify-center transition-colors"
                 aria-label="Notifikasi"
               >
                 <Bell className="w-5 h-5" />
@@ -293,7 +293,7 @@ export default function Header() {
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <Link
                   href="/auth/login"
                   className="hidden sm:inline-block text-sm font-semibold px-4 py-2 rounded-full text-[#111813] hover:bg-[#F6F8F5] hover:text-[#1E7F3B] transition-colors"
@@ -302,7 +302,7 @@ export default function Header() {
                 </Link>
                 <Link
                   href="/auth/register"
-                  className="text-sm font-semibold px-5 py-2 rounded-full bg-[#142818] hover:bg-[#1B3420] text-white shadow-sm transition-all inline-flex items-center gap-1.5"
+                  className="text-xs sm:text-sm font-semibold px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-full bg-[#142818] hover:bg-[#1B3420] text-white shadow-sm transition-all inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap"
                 >
                   <span>Daftar</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -311,7 +311,7 @@ export default function Header() {
             )}
 
             <button
-              className="md:hidden p-2 text-slate-600 rounded-xl hover:bg-sage transition-colors"
+              className="md:hidden p-1.5 sm:p-2 text-slate-700 rounded-full hover:bg-sage transition-colors shrink-0"
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Menu"
             >
