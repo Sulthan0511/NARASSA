@@ -25,6 +25,7 @@ interface SessionUser {
   email: string;
   role: string;
   volunteerId?: string;
+  avatar?: string;
 }
 
 const MAIN_LINKS = [
@@ -39,8 +40,6 @@ const MORE_LINKS = [
   { href: "/impact", label: "Dampak Sosial", icon: TrendingUp },
   { href: "/attendance", label: "Absensi QR", icon: Users },
   { href: "/certificates", label: "E-Sertifikat", icon: FileText },
-  { href: "/feed", label: "Kabar Terbaru", icon: Newspaper },
-  { href: "/about", label: "Tentang Kami", icon: Newspaper },
 ];
 
 export default function Header() {
@@ -119,8 +118,8 @@ export default function Header() {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-lg border-b border-slate-200/50 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-3 z-40 px-4 sm:px-6 lg:px-8 pointer-events-none">
+      <div className="max-w-7xl mx-auto bg-white/75 backdrop-blur-xl border border-white/60 shadow-[0_8px_32px_rgba(0,0,0,0.12)] rounded-full px-4 sm:px-6 pointer-events-auto">
         <div className="flex items-center justify-between h-16 gap-4">
           {/* --- Brand Logo --- */}
           <Link href="/" className="shrink-0 flex items-center gap-2.5" aria-label="NARASSA — Beranda">
@@ -128,14 +127,16 @@ export default function Header() {
             <img
               src="/logo-narassa-icon.svg"
               alt=""
-              width={46}
-              height={40}
+              width={40}
+              height={36}
               fetchPriority="high"
-              className="h-10 w-auto"
+              className="h-9 w-auto"
             />
-            <span className="font-black text-xl tracking-tight text-brand leading-none">
-              NARASSA
-            </span>
+            <div className="flex flex-col">
+              <span className="font-black text-lg tracking-tight text-[#142818] leading-none">
+                NARASSA
+              </span>
+            </div>
           </Link>
 
           {/* --- Desktop Navigation --- */}
@@ -144,10 +145,10 @@ export default function Header() {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-all duration-200 ${
                   isActive(l.href)
-                    ? "bg-brand text-white shadow-sm"
-                    : "text-slate-600 hover:bg-sage hover:text-brand"
+                    ? "bg-[#1E7F3B] text-white shadow-xs"
+                    : "text-[#4B5563] hover:bg-[#F6F8F5] hover:text-[#142818]"
                 }`}
               >
                 {l.label}
@@ -158,10 +159,10 @@ export default function Header() {
             <div className="relative" data-dropdown>
               <button
                 onClick={(e) => { e.stopPropagation(); setMoreOpen(!moreOpen); }}
-                className={`px-4 py-2 rounded-xl text-sm font-medium flex items-center gap-1 transition-all duration-200 ${
+                className={`px-4 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1 transition-all duration-200 ${
                   moreOpen
-                    ? "bg-brand text-white shadow-sm"
-                    : "text-slate-600 hover:bg-sage hover:text-brand"
+                    ? "bg-[#1E7F3B] text-white shadow-xs"
+                    : "text-[#4B5563] hover:bg-[#F6F8F5] hover:text-[#142818]"
                 }`}
               >
                 Lainnya
@@ -197,7 +198,7 @@ export default function Header() {
                   setNotifOpen(!notifOpen);
                   if (!notifOpen) markRead();
                 }}
-                className="p-2.5 rounded-xl hover:bg-sage text-slate-500 hover:text-brand relative transition-colors"
+                className="w-9 h-9 rounded-full border border-slate-200 hover:bg-[#F6F8F5] text-slate-600 hover:text-[#1E7F3B] relative flex items-center justify-center transition-colors"
                 aria-label="Notifikasi"
               >
                 <Bell className="w-5 h-5" />
@@ -206,7 +207,7 @@ export default function Header() {
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-4 z-50 text-sm space-y-3">
+                <div className="fixed inset-x-4 top-20 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-4 z-50 text-sm space-y-3">
                   <div className="flex justify-between items-center border-b border-slate-100 pb-3">
                     <span className="font-bold text-slate-900">Notifikasi</span>
                     {unread > 0 && (
@@ -246,11 +247,20 @@ export default function Header() {
               <div className="relative" data-dropdown>
                 <button
                   onClick={(e) => { e.stopPropagation(); setUserMenuOpen(!userMenuOpen); }}
-                  className="flex items-center gap-2 bg-sage border border-sage-dark rounded-xl pl-1.5 pr-3.5 py-1.5 hover:border-brand/30 transition-all"
+                  className="flex items-center gap-2 bg-[#F6F8F5] border border-slate-200/80 rounded-full pl-1.5 pr-3.5 py-1.5 hover:border-[#1E7F3B]/40 transition-all cursor-pointer"
                 >
-                  <span className="w-7 h-7 rounded-lg bg-brand text-white font-bold flex items-center justify-center text-xs">
-                    {user.name.charAt(0).toUpperCase()}
-                  </span>
+                  {user.avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={user.avatar}
+                      alt={user.name}
+                      className="w-7 h-7 rounded-full object-cover border border-slate-200"
+                    />
+                  ) : (
+                    <span className="w-7 h-7 rounded-full bg-[#142818] text-white font-bold flex items-center justify-center text-xs">
+                      {user.name.charAt(0).toUpperCase()}
+                    </span>
+                  )}
                   <span className="hidden sm:inline text-sm font-semibold text-slate-700">{user.name}</span>
                   <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${userMenuOpen ? "rotate-180" : ""}`} />
                 </button>
@@ -262,13 +272,6 @@ export default function Header() {
                       className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl hover:bg-sage hover:text-brand transition-colors"
                     >
                       <User className="w-4 h-4" /> Profil Saya
-                    </Link>
-                    <Link
-                      href="/notification"
-                      onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl hover:bg-sage hover:text-brand transition-colors"
-                    >
-                      <Bell className="w-4 h-4" /> Notifikasi
                     </Link>
                     {user.role === "admin" && (
                       <Link
@@ -293,15 +296,16 @@ export default function Header() {
               <div className="flex items-center gap-2">
                 <Link
                   href="/auth/login"
-                  className="hidden sm:inline-block text-sm font-semibold px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-sage hover:text-brand transition-colors"
+                  className="hidden sm:inline-block text-sm font-semibold px-4 py-2 rounded-full text-[#111813] hover:bg-[#F6F8F5] hover:text-[#1E7F3B] transition-colors"
                 >
                   Masuk
                 </Link>
                 <Link
                   href="/auth/register"
-                  className="text-sm font-semibold px-5 py-2 rounded-xl bg-brand hover:bg-brand-dark text-white shadow-sm transition-all"
+                  className="text-sm font-semibold px-5 py-2 rounded-full bg-[#142818] hover:bg-[#1B3420] text-white shadow-sm transition-all inline-flex items-center gap-1.5"
                 >
-                  Daftar
+                  <span>Daftar</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             )}
@@ -315,27 +319,27 @@ export default function Header() {
             </button>
           </div>
         </div>
-
-        {/* --- Mobile Menu Overlay --- */}
-        {mobileOpen && (
-          <div className="md:hidden border-t border-slate-100 py-4 space-y-2">
-            {[...MAIN_LINKS, ...MORE_LINKS].map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                onClick={() => setMobileOpen(false)}
-                className={`block px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
-                  isActive(l.href)
-                    ? "bg-brand text-white"
-                    : "text-slate-700 hover:bg-sage hover:text-brand"
-                }`}
-              >
-                {l.label}
-              </Link>
-            ))}
-          </div>
-        )}
       </div>
+
+      {/* --- Mobile Menu Overlay --- */}
+      {mobileOpen && (
+        <div className="md:hidden max-w-7xl mx-auto mt-2 bg-white/95 backdrop-blur-lg border border-slate-200/80 shadow-xl rounded-3xl p-3 space-y-1 pointer-events-auto">
+          {[...MAIN_LINKS, ...MORE_LINKS].map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              onClick={() => setMobileOpen(false)}
+              className={`block px-4 py-3 rounded-2xl text-sm font-medium transition-colors ${
+                isActive(l.href)
+                  ? "bg-[#1E7F3B] text-white"
+                  : "text-slate-700 hover:bg-[#F6F8F5] hover:text-[#142818]"
+              }`}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </div>
+      )}
     </header>
   );
 }

@@ -4,7 +4,6 @@ import { Award, ShieldCheck } from "lucide-react";
 import { getSessionUser } from "@/lib/auth";
 import { getDB } from "@/lib/db";
 import CertificatePreview from "@/components/CertificatePreview";
-import PrintButton from "@/components/PrintButton";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "E-Sertifikat Keikutsertaan" };
@@ -69,7 +68,6 @@ export default async function CertificatesPage() {
               </div>
               <div className="flex gap-2">
                 <CertificatePreview cert={JSON.parse(JSON.stringify(c))} />
-                <PrintButton />
               </div>
             </div>
           ))}

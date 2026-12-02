@@ -159,16 +159,16 @@ export default function AdminDonationDashboard({
   return (
     <div className="space-y-6">
       {/* ============================================================== */}
-      {/* BARIS METRIK UTAMA (KPI CARDS)                                 */}
+      {/* BARIS METRIK UTAMA (3 KPI CARDS)                               */}
       {/* ============================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Pemasukan Hari Ini */}
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs space-y-2 relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
               Pemasukan Hari Ini
             </span>
-            <span className="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-[#1E7F3B] flex items-center justify-center">
               <DollarSign className="w-4 h-4" />
             </span>
           </div>
@@ -176,7 +176,7 @@ export default function AdminDonationDashboard({
             {formatRupiah(todayIncome)}
           </p>
           <div className="flex items-center gap-1.5 text-xs text-slate-500">
-            <span className="inline-block w-2 h-2 rounded-full bg-teal-500" />
+            <span className="inline-block w-2 h-2 rounded-full bg-[#1E7F3B]" />
             <span>{todayTxs.length} transaksi masuk hari ini</span>
           </div>
         </div>
@@ -219,30 +219,12 @@ export default function AdminDonationDashboard({
             {pendingTxs.length > 0 && onNavigateToVerify && (
               <button
                 onClick={onNavigateToVerify}
-                className="text-[11px] font-bold text-teal-700 hover:underline flex items-center gap-0.5"
+                className="text-[11px] font-bold text-[#1E7F3B] hover:underline flex items-center gap-0.5 cursor-pointer"
               >
                 Verifikasi Sekarang &rarr;
               </button>
             )}
           </div>
-        </div>
-
-        {/* Rata-rata Donasi */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs space-y-2 relative overflow-hidden">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              Rata-rata Donasi
-            </span>
-            <span className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
-              <BarChart3 className="w-4 h-4" />
-            </span>
-          </div>
-          <p className="text-2xl font-black text-slate-900 tracking-tight">
-            {formatRupiah(avgDonation)}
-          </p>
-          <p className="text-xs text-slate-500">
-            Per transaksi terkonfirmasi
-          </p>
         </div>
       </div>
 
@@ -335,11 +317,11 @@ export default function AdminDonationDashboard({
       </div>
 
       {/* ============================================================== */}
-      {/* 2 KOLOM: TUJUAN DONASI TERBESAR & DISTRIBUSI KATEGORI          */}
+      {/* 2 KOLOM: TUJUAN DONASI TERBESAR & STATUS VERIFIKASI TRANSAKSI  */}
       {/* ============================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEADERBOARD TUJUAN DONASI TERBESAR */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xs">
+        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xs">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
@@ -347,21 +329,18 @@ export default function AdminDonationDashboard({
                 Tujuan Donasi Terbesar
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Program penggalangan dana dengan perolehan terbesar
+                Program penggalangan dana dengan perolehan terbesar dan capaian target.
               </p>
             </div>
-            <span className="text-[11px] font-bold bg-amber-50 text-amber-800 px-2.5 py-1 rounded-lg border border-amber-200">
-              Top 5
-            </span>
           </div>
 
-          <div className="space-y-3.5">
+          <div className="space-y-3">
             {topCampaigns.map((prog, idx) => {
               const pct = Math.min(100, Math.round((prog.collected / (prog.target || 1)) * 100));
               return (
                 <div
                   key={prog.id}
-                  className="p-3.5 rounded-xl border border-slate-100 hover:border-teal-200 bg-slate-50/50 hover:bg-teal-50/20 transition space-y-2"
+                  className="p-3.5 rounded-xl border border-slate-100 hover:border-[#1E7F3B]/30 bg-slate-50/50 hover:bg-[#F6F8F5] transition space-y-2"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -369,11 +348,7 @@ export default function AdminDonationDashboard({
                         className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${
                           idx === 0
                             ? "bg-amber-400 text-slate-950 shadow-xs"
-                            : idx === 1
-                            ? "bg-slate-300 text-slate-800"
-                            : idx === 2
-                            ? "bg-amber-700/60 text-white"
-                            : "bg-slate-200 text-slate-600"
+                            : "bg-slate-200 text-slate-700"
                         }`}
                       >
                         {idx + 1}
@@ -388,7 +363,7 @@ export default function AdminDonationDashboard({
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-xs font-black text-teal-800">
+                      <p className="text-xs font-black text-[#142818]">
                         {formatRupiah(prog.collected)}
                       </p>
                       <p className="text-[10px] text-slate-400">
@@ -401,12 +376,12 @@ export default function AdminDonationDashboard({
                   <div className="space-y-1">
                     <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
                       <div
-                        className="bg-teal-600 h-full rounded-full transition-all duration-500"
+                        className="bg-gradient-to-r from-[#1E7F3B] to-[#65C947] h-full rounded-full transition-all duration-500"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
                     <div className="flex justify-between text-[10px] text-slate-500 font-semibold">
-                      <span>Tercapai: {pct}%</span>
+                      <span className="text-[#1E7F3B] font-bold">Tercapai {pct}%</span>
                       <span>{prog.endDate ? `Selesai ${prog.endDate}` : "Sedang berjalan"}</span>
                     </div>
                   </div>
@@ -416,134 +391,51 @@ export default function AdminDonationDashboard({
           </div>
         </div>
 
-        {/* DISTRIBUSI KATEGORI & STATUS TRANSAKSI */}
-        <div className="space-y-6">
-          {/* Distribusi Kategori Donasi */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xs">
-            <div className="pb-3 border-b border-slate-100">
+        {/* STATUS VERIFIKASI TRANSAKSI */}
+        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xs">
+          <div className="flex items-start justify-between gap-2">
+            <div>
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                <PieChart className="w-4 h-4 text-teal-700" />
-                Alokasi Donasi
+                <CheckCircle2 className="w-4 h-4 text-[#1E7F3B]" />
+                Status Verifikasi Transaksi
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Persentase perolehan donasi berdasarkan sektor misi
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                Ringkasan persentase kepatuhan dan validasi bukti transfer donatur secara keseluruhan.
               </p>
             </div>
+            <span className="text-[10px] font-bold bg-[#EDF7EF] text-[#1E7F3B] px-2.5 py-1 rounded-full shrink-0">
+              Total {txs.length}
+            </span>
+          </div>
 
-            <div className="space-y-3">
-              {categoryStats.map((c) => (
-                <div key={c.category} className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-bold text-slate-800">{c.category}</span>
-                    <span className="font-extrabold text-teal-800">
-                      {formatRupiah(c.amount)} ({c.percentage}%)
-                    </span>
-                  </div>
-                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                    <div
-                      className="bg-teal-700 h-full rounded-full"
-                      style={{ width: `${c.percentage}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+              <p className="text-base font-black text-emerald-800">{statusStats.confirmed}</p>
+              <p className="text-[10px] font-bold text-emerald-700 uppercase">Diterima</p>
+              <span className="text-[10px] text-emerald-600 font-semibold">{statusStats.pctConfirmed}%</span>
+            </div>
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
+              <p className="text-base font-black text-amber-800">{statusStats.pending}</p>
+              <p className="text-[10px] font-bold text-amber-700 uppercase">Menunggu</p>
+              <span className="text-[10px] text-amber-600 font-semibold">{statusStats.pctPending}%</span>
+            </div>
+            <div className="bg-rose-50 border border-rose-200 rounded-xl p-3">
+              <p className="text-base font-black text-rose-800">{statusStats.rejected}</p>
+              <p className="text-[10px] font-bold text-rose-700 uppercase">Ditolak</p>
+              <span className="text-[10px] text-rose-600 font-semibold">{statusStats.pctRejected}%</span>
             </div>
           </div>
 
-          {/* Status Breakdown */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-3 shadow-2xs">
-            <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-              Status Verifikasi Keseluruhan Transaksi
-            </h4>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-                <p className="text-base font-black text-emerald-800">{statusStats.confirmed}</p>
-                <p className="text-[10px] font-bold text-emerald-700 uppercase">Dikonfirmasi</p>
-                <span className="text-[10px] text-emerald-600 font-semibold">{statusStats.pctConfirmed}%</span>
-              </div>
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-                <p className="text-base font-black text-amber-800">{statusStats.pending}</p>
-                <p className="text-[10px] font-bold text-amber-700 uppercase">Menunggu</p>
-                <span className="text-[10px] text-amber-600 font-semibold">{statusStats.pctPending}%</span>
-              </div>
-              <div className="bg-rose-50 border border-rose-200 rounded-xl p-3">
-                <p className="text-base font-black text-rose-800">{statusStats.rejected}</p>
-                <p className="text-[10px] font-bold text-rose-700 uppercase">Ditolak</p>
-                <span className="text-[10px] text-rose-600 font-semibold">{statusStats.pctRejected}%</span>
-              </div>
-            </div>
-          </div>
+          {onNavigateToVerify && (
+            <button
+              type="button"
+              onClick={onNavigateToVerify}
+              className="w-full py-2.5 bg-[#EDF7EF] hover:bg-[#DCF0E3] text-[#142818] font-bold text-xs rounded-xl border border-[#DCF0E3] transition cursor-pointer"
+            >
+              &rarr; Periksa Antrean Verifikasi ({pendingTxs.length})
+            </button>
+          )}
         </div>
-      </div>
-
-      {/* ============================================================== */}
-      {/* DAFTAR TRANSAKSI HARI INI                                      */}
-      {/* ============================================================== */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xs">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div>
-            <h3 className="text-sm font-extrabold text-slate-900">
-              Transaksi Masuk Hari Ini ({todayStr})
-            </h3>
-            <p className="text-xs text-slate-500">
-              Daftar donasi yang dikirim donatur pada hari ini
-            </p>
-          </div>
-          <span className="text-xs font-bold text-teal-800 bg-teal-50 px-3 py-1 rounded-full border border-teal-200">
-            {todayTxs.length} Transaksi
-          </span>
-        </div>
-
-        {todayTxs.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
-            Belum ada donasi yang masuk hari ini.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase text-[10px]">
-                  <th className="py-2.5 px-3">Donatur</th>
-                  <th className="py-2.5 px-3">Program</th>
-                  <th className="py-2.5 px-3">Metode</th>
-                  <th className="py-2.5 px-3">Nominal</th>
-                  <th className="py-2.5 px-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {todayTxs.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50">
-                    <td className="py-3 px-3 font-bold text-slate-900">{t.donorName}</td>
-                    <td className="py-3 px-3 text-slate-600 max-w-[200px] truncate">
-                      {donations.find((d) => d.id === t.donationId)?.title || "Program Donasi"}
-                    </td>
-                    <td className="py-3 px-3">
-                      <span className="bg-slate-100 px-2 py-0.5 rounded font-mono font-bold text-[10px]">
-                        {t.method}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 font-extrabold text-teal-800">
-                      {formatRupiah(t.amount)}
-                    </td>
-                    <td className="py-3 px-3">
-                      <span
-                        className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
-                          t.status === TX_CONFIRMED || !t.status
-                            ? "bg-emerald-100 text-emerald-800"
-                            : t.status === TX_REJECTED
-                            ? "bg-rose-100 text-rose-800"
-                            : "bg-amber-100 text-amber-800"
-                        }`}
-                      >
-                        {t.status || TX_CONFIRMED}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </div>
     </div>
   );

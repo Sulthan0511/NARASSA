@@ -2,17 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
   BadgeCheck,
-  Users,
-  MapPin,
-  Building2,
-  Clock,
-  ArrowRight,
   ArrowLeft,
-  Share2,
-  Bookmark,
   CheckCircle2,
-  ChevronRight,
-  Sparkles,
 } from "lucide-react";
 import { getDB, getPaymentAccounts } from "@/lib/db";
 import { formatRupiah, formatDateId, daysLeft } from "@/lib/format";
@@ -88,33 +79,14 @@ export default async function DonationDetail({ params }: { params: Promise<{ id:
               >
                 <ArrowLeft className="w-5 h-5" />
               </Link>
-              {/* Tombol Bookmark & Share di Kanan Atas */}
-              <div className="absolute top-4 right-4 flex items-center gap-2">
-                <button
-                  type="button"
-                  className="w-9 h-9 rounded-full bg-slate-900/60 hover:bg-slate-900/80 backdrop-blur-md text-white flex items-center justify-center transition shadow-md"
-                  aria-label="Simpan"
-                >
-                  <Bookmark className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  className="w-9 h-9 rounded-full bg-slate-900/60 hover:bg-slate-900/80 backdrop-blur-md text-white flex items-center justify-center transition shadow-md"
-                  aria-label="Bagikan"
-                >
-                  <Share2 className="w-4 h-4" />
-                </button>
-              </div>
             </div>
 
-            {/* 2. Kartu Konten Mengambang (Rounded Top Card) Menimpa Banner */}
             <div className="-mt-6 relative bg-white rounded-3xl p-5 sm:p-7 space-y-5 border border-slate-200/80 shadow-xs">
-              {/* Judul Kampanye */}
+              {/* Judul Kegiatan */}
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
                 {item.title}
               </h1>
 
-              {/* Baris Nominal Terkumpul & Target */}
               <div className="space-y-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-1">
                   <div>
@@ -136,9 +108,9 @@ export default async function DonationDetail({ params }: { params: Promise<{ id:
                 </div>
 
                 {/* Progress Bar NARASSA */}
-                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div className="w-full bg-[#F6F8F5] h-2.5 rounded-full overflow-hidden border border-slate-200/70">
                   <div
-                    className="bg-brand h-full rounded-full transition-all duration-500"
+                    className="bg-gradient-to-r from-[#1E7F3B] to-[#65C947] h-full rounded-full transition-all duration-500"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -179,7 +151,7 @@ export default async function DonationDetail({ params }: { params: Promise<{ id:
                 </div>
 
                 <div className="flex justify-between items-center text-xs pt-2 border-t border-slate-200/60">
-                  <span className="text-slate-500 font-medium">Status Masa Aktif Kampanye</span>
+                  <span className="text-slate-500 font-medium">Status Masa Aktif Program</span>
                   <span className="font-extrabold text-brand-dark">
                     {sisaHari > 0 ? `Sisa ${sisaHari} hari` : "Telah Berakhir"}
                   </span>
@@ -205,19 +177,19 @@ export default async function DonationDetail({ params }: { params: Promise<{ id:
           {/* ============================================================== */}
           <aside className="lg:col-span-1 space-y-5">
             {/* Card Hero Sapaan Pengguna */}
-            <div className="bg-brand text-white rounded-3xl p-5 space-y-3 shadow-sm">
-              <p className="text-[10px] uppercase font-bold tracking-wider text-brand-light">
+            <div className="bg-gradient-to-br from-[#142818] via-[#1B3420] to-[#1E7F3B] text-white rounded-3xl p-5 space-y-3 shadow-sm">
+              <p className="text-[10px] uppercase font-bold tracking-wider text-[#65C947]">
                 Platform Relawan &amp; Donasi
               </p>
               <h3 className="text-lg font-black leading-snug">
                 Halo, Sahabat Baik! Siap Berbagi?
               </h3>
-              <p className="text-xs text-brand-light/90 leading-relaxed">
+              <p className="text-xs text-white/85 leading-relaxed">
                 Kebaikan kecil Anda menghadirkan senyuman dan harapan nyata bagi mereka yang membutuhkan.
               </p>
               <Link
                 href="/impact"
-                className="inline-block px-4 py-2 bg-white text-brand-dark font-bold text-xs rounded-full hover:bg-brand-light transition shadow-2xs"
+                className="inline-block px-4 py-2 bg-white text-[#142818] font-bold text-xs rounded-full hover:bg-[#DCF0E3] transition shadow-2xs"
               >
                 Lihat Dampak Sosial &rarr;
               </Link>
@@ -262,24 +234,6 @@ export default async function DonationDetail({ params }: { params: Promise<{ id:
               </div>
             </div>
 
-            {/* Card Komunitas & Organisasi */}
-            <div className="bg-white border border-slate-200/80 rounded-3xl p-5 space-y-2 shadow-2xs">
-              <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
-                Organisasi &amp; Komunitas
-              </p>
-              <h4 className="text-xs font-extrabold text-slate-900">
-                Buat Galang Dana untuk Organisasimu
-              </h4>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Mulai penggalangan dana sosial secara transparan &amp; terverifikasi bersama NARASSA.
-              </p>
-              <Link
-                href="/about"
-                className="text-xs font-bold text-brand-dark hover:underline inline-block pt-1"
-              >
-                Pelajari Selengkapnya &rarr;
-              </Link>
-            </div>
           </aside>
         </div>
       </div>
@@ -302,7 +256,7 @@ export default async function DonationDetail({ params }: { params: Promise<{ id:
             item={item}
             accounts={paymentAccounts}
             label="Donasi Sekarang"
-            className="w-full sm:w-auto px-8 py-3 bg-brand hover:bg-brand-dark text-white font-black text-sm rounded-full shadow-md transition"
+            className="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-[#142818] to-[#1E7F3B] hover:opacity-95 text-white font-black text-sm rounded-full shadow-md transition cursor-pointer"
           />
         </div>
       </div>

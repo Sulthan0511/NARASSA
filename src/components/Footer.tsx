@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Phone, Mail, Instagram, Facebook, Youtube, ArrowUpRight } from "lucide-react";
 
 const NAV_LINKS: [string, string][] = [
-  ["/about", "Tentang Kami"],
-  ["/about", "Kemitraan Komunitas"],
+  ["/activity", "Kegiatan Relawan"],
+  ["/donation", "Program Donasi"],
+  ["/calendar", "Kalender Agenda"],
   ["/impact", "Transparansi & Dampak"],
 ];
 
@@ -131,15 +132,15 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Bottom bar */}
+        {/* Bottom bar */}
       <div className="border-t border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-400 gap-2">
           <p>© 2026 NARASSA — Platform Social Community. Hak Cipta Dilindungi.</p>
           <div className="flex gap-6">
-            <Link href="/privacy-policy" className="hover:text-brand transition-colors">
+            <Link href="/privacy-policy" className="hover:text-[#1E7F3B] transition-colors">
               Kebijakan Privasi
             </Link>
-            <Link href="/terms-of-service" className="hover:text-brand transition-colors">
+            <Link href="/terms-of-service" className="hover:text-[#1E7F3B] transition-colors">
               Syarat &amp; Ketentuan
             </Link>
           </div>

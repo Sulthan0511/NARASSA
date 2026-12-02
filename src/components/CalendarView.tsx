@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, MapPin, Download, ListFilter } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, Download, CalendarDays, Users } from "lucide-react";
 import Link from "next/link";
 
 interface Act {
   id: string;
   title: string;
+  description?: string;
   date: string;
   deadline: string;
   location: string;
+  organizer?: string;
   type: string;
   category: string;
   quota: number;
@@ -22,8 +24,6 @@ const MONTHS = [
 ];
 const DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const DAY_FULL = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-
-const FILTERS = ["Semua Kegiatan", "Diikuti Saya", "Lingkungan", "Pendidikan", "Bencana"];
 
 const iso = (y: number, m: number, d: number) =>
   `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -44,6 +44,11 @@ export default function CalendarView({ activities }: { activities: Act[] }) {
       if (raw) setMine(JSON.parse(raw));
     } catch {}
   }, []);
+
+  const categories = useMemo(() => {
+    const unique = Array.from(new Set(activities.map((a) => a.category)));
+    return ["Semua Kegiatan", "Diikuti Saya", ...unique];
+  }, [activities]);
 
   const firstDay = new Date(year, month, 1).getDay();
   const offset = (firstDay + 6) % 7;
@@ -67,10 +72,6 @@ export default function CalendarView({ activities }: { activities: Act[] }) {
 
   const selectedEvents = eventsOn(selected);
   const selectedDate = new Date(selected + "T00:00:00");
-  const monthCount = filtered.filter((a) => {
-    const dt = new Date(a.date + "T00:00:00");
-    return dt.getMonth() === month && dt.getFullYear() === year;
-  }).length;
 
   const shift = (delta: number) => {
     let m = month + delta;
@@ -95,7 +96,7 @@ export default function CalendarView({ activities }: { activities: Act[] }) {
       "",
       ...selectedEvents.map(
         (e, i) =>
-          `${i + 1}. ${e.act.title}\n   Kategori: ${e.act.category} · Format: ${e.act.type}\n   Lokasi: ${e.act.location}\n   Kuota: ${e.act.registered}/${e.act.quota} relawan\n   Status: ${e.kind === "deadline" ? "Batas akhir pendaftaran" : "Pelaksanaan aksi"}`
+          `${i + 1}. ${e.act.title}\n   Kategori: ${e.act.category}\n   Lokasi: ${e.act.location}\n   Kuota: ${e.act.registered}/${e.act.quota} relawan\n   Status: ${e.kind === "deadline" ? "Batas akhir pendaftaran" : "Pelaksanaan aksi"}`
       ),
       "",
       "Salam Aksi, NARASSA",
@@ -109,67 +110,70 @@ export default function CalendarView({ activities }: { activities: Act[] }) {
     URL.revokeObjectURL(url);
   };
 
-  const routeUrl = selectedEvents.length
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedEvents[0].act.location)}`
-    : null;
-
   const cellCls = (dateStr: string) => {
     const isSel = selected === dateStr;
     const isToday = dateStr === todayIso;
     const evs = eventsOn(dateStr);
     const hasDeadline = evs.some((e) => e.kind === "deadline");
-    const critical = evs.some((e) => e.kind === "agenda" && e.act.quota - e.act.registered < 15);
     return [
-      "relative w-full rounded-lg p-1 sm:p-1.5 transition flex flex-col items-stretch min-h-[52px] sm:min-h-[76px] text-left",
+      "relative w-full rounded-xl p-1.5 transition flex flex-col items-stretch min-h-[56px] sm:min-h-[82px] text-left cursor-pointer",
       isSel
-        ? "bg-brand text-white shadow-sm ring-2 ring-brand-dark/30"
+        ? "bg-gradient-to-br from-[#142818] to-[#1E7F3B] text-white shadow-md"
         : evs.length
         ? hasDeadline
-          ? "bg-red-50 border border-red-200 hover:bg-red-100"
-          : critical
-          ? "bg-amber-50 border border-amber-200 hover:bg-amber-100"
-          : "bg-brand-soft border border-brand-light hover:bg-brand-light"
+          ? "bg-rose-50/70 border border-rose-200/80 hover:bg-rose-100/70"
+          : "bg-[#EDF7EF] border border-[#DCF0E3] hover:bg-[#DCF0E3]"
         : "bg-white border border-slate-100 hover:bg-slate-50",
-      isToday && !isSel ? "ring-2 ring-amber-400" : "",
+      isToday && !isSel ? "ring-2 ring-[#1E7F3B]" : "",
     ].join(" ");
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-1">
-            <button onClick={() => shift(-1)} className="p-1.5 hover:bg-slate-100 rounded-md" aria-label="Bulan sebelumnya">
-              <ChevronLeft className="w-4 h-4" />
+    <div className="space-y-5">
+      {/* Top Bar: Month Switcher + Category Pills */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-16 shadow-2xs">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 bg-[#F6F8F5] border border-slate-200/80 rounded-full p-1">
+            <button
+              type="button"
+              onClick={() => shift(-1)}
+              className="p-1.5 hover:bg-white rounded-full transition cursor-pointer"
+              aria-label="Bulan sebelumnya"
+            >
+              <ChevronLeft className="w-4 h-4 text-[#142818]" />
             </button>
-            <h3 className="font-extrabold text-slate-900 text-sm min-w-[130px] text-center px-1">
+            <h2 className="font-extrabold text-[#111813] text-xs sm:text-sm min-w-[130px] text-center px-2">
               {MONTHS[month]} {year}
-            </h3>
-            <button onClick={() => shift(1)} className="p-1.5 hover:bg-slate-100 rounded-md" aria-label="Bulan berikutnya">
-              <ChevronRight className="w-4 h-4" />
+            </h2>
+            <button
+              type="button"
+              onClick={() => shift(1)}
+              className="p-1.5 hover:bg-white rounded-full transition cursor-pointer"
+              aria-label="Bulan berikutnya"
+            >
+              <ChevronRight className="w-4 h-4 text-[#142818]" />
             </button>
           </div>
           <button
+            type="button"
             onClick={goToday}
-            className="px-3.5 py-2.5 bg-brand-light text-brand-dark border border-brand-light rounded-lg text-xs font-bold hover:bg-brand hover:text-white transition"
+            className="px-3.5 py-2 bg-[#DCF0E3] text-[#142818] rounded-full text-xs font-bold hover:bg-[#1E7F3B] hover:text-white transition cursor-pointer"
           >
             Hari Ini
           </button>
-          <span className="text-xs bg-white border border-slate-200 text-slate-600 font-bold px-2.5 py-2 rounded-lg">
-            {monthCount} Agenda
-          </span>
         </div>
 
-        <div className="-mx-4 px-4 xl:mx-0 xl:px-0 overflow-x-auto">
-          <div className="flex gap-2 w-max xl:w-auto xl:flex-wrap">
-            {FILTERS.map((f) => (
+        <div className="overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1.5 w-max">
+            {categories.map((f) => (
               <button
                 key={f}
+                type="button"
                 onClick={() => setFilter(f)}
-                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap cursor-pointer ${
                   filter === f
-                    ? "bg-brand text-white shadow-xs"
-                    : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
+                    ? "bg-gradient-to-r from-[#142818] to-[#1E7F3B] text-white shadow-xs"
+                    : "bg-[#F6F8F5] border border-slate-200/70 text-[#4B5563] hover:bg-slate-100"
                 }`}
               >
                 {f}
@@ -179,17 +183,21 @@ export default function CalendarView({ activities }: { activities: Act[] }) {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-8 bg-white p-3 sm:p-5 rounded-xl border border-slate-200 space-y-3">
-          <div className="grid grid-cols-7 text-center font-bold text-[10px] sm:text-xs text-slate-400 py-1">
-            {DAYS.map((d) => (
-              <span key={d}>{d}</span>
+      {/* Main 2-Column Layout */}
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
+        {/* Left: Calendar Grid */}
+        <div className="lg:col-span-8 bg-white p-4 sm:p-6 rounded-3xl border border-slate-200/80 shadow-2xs space-y-3">
+          <div className="grid grid-cols-7 text-center font-bold text-xs py-1">
+            {DAYS.map((d, i) => (
+              <span key={d} className={i === 6 ? "text-rose-500" : "text-slate-400"}>
+                {d}
+              </span>
             ))}
           </div>
 
-          <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
             {Array.from({ length: offset }).map((_, i) => (
-              <div key={`b-${i}`} className="rounded-lg bg-slate-50/60 min-h-[52px] sm:min-h-[76px]" />
+              <div key={`b-${i}`} className="rounded-xl bg-slate-50/60 min-h-[56px] sm:min-h-[82px]" />
             ))}
             {Array.from({ length: daysInMonth }).map((_, idx) => {
               const day = idx + 1;
@@ -199,29 +207,41 @@ export default function CalendarView({ activities }: { activities: Act[] }) {
               return (
                 <button
                   key={day}
+                  type="button"
                   onClick={() => setSelected(dateStr)}
                   className={cellCls(dateStr)}
                 >
                   <span className="flex items-center justify-between w-full">
-                    <span className={`text-[11px] sm:text-xs font-extrabold ${isSel ? "text-white" : "text-slate-700"}`}>
+                    <span
+                      className={`text-xs font-extrabold ${
+                        isSel ? "text-white" : "text-[#111813]"
+                      }`}
+                    >
                       {day}
                     </span>
                     {dateStr === todayIso && (
-                      <span className={`text-[7px] sm:text-[8px] font-black uppercase tracking-wide px-1 py-0.5 rounded ${isSel ? "bg-white/25 text-white" : "bg-amber-400 text-slate-950"}`}>
+                      <span
+                        className={`text-[7px] sm:text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full ${
+                          isSel
+                            ? "bg-white/25 text-white"
+                            : "bg-[#1E7F3B] text-white"
+                        }`}
+                      >
                         Hari Ini
                       </span>
                     )}
                   </span>
-                  <span className="hidden sm:flex flex-col gap-0.5 mt-1 w-full overflow-hidden">
+
+                  <span className="hidden sm:flex flex-col gap-1 mt-1.5 w-full overflow-hidden">
                     {evs.slice(0, 2).map(({ act, kind }) => (
                       <span
                         key={act.id + kind}
-                        className={`text-[9px] leading-tight font-bold px-1 py-0.5 rounded truncate ${
+                        className={`text-[9px] leading-tight font-bold px-1.5 py-0.5 rounded-md truncate ${
                           isSel
-                            ? "bg-white/25 text-white"
+                            ? "bg-white/20 text-white"
                             : kind === "deadline"
-                            ? "bg-red-100 text-red-700"
-                            : "bg-brand text-white"
+                            ? "bg-rose-100 text-rose-700"
+                            : "bg-[#DCF0E3] text-[#142818]"
                         }`}
                         title={act.title}
                       >
@@ -234,11 +254,14 @@ export default function CalendarView({ activities }: { activities: Act[] }) {
                       </span>
                     )}
                   </span>
-                  <span className="sm:hidden flex gap-0.5 mt-1">
+
+                  <span className="sm:hidden flex gap-1 mt-1.5">
                     {evs.slice(0, 3).map(({ kind }, i) => (
                       <span
                         key={i}
-                        className={`w-1.5 h-1.5 rounded-full ${isSel ? "bg-white" : kind === "deadline" ? "bg-red-500" : "bg-brand"}`}
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          isSel ? "bg-white" : kind === "deadline" ? "bg-rose-500" : "bg-[#1E7F3B]"
+                        }`}
                       />
                     ))}
                   </span>
@@ -248,65 +271,95 @@ export default function CalendarView({ activities }: { activities: Act[] }) {
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white p-5 rounded-xl border border-slate-200 space-y-4 h-fit">
-          <div className="flex items-center justify-between border-b pb-2">
-            <h4 className="font-black text-slate-900 text-[11px] uppercase tracking-wider">
-              Detail Agenda Terpilih
-            </h4>
-            <ListFilter className="w-4 h-4 text-brand" />
+        {/* Right: Detail Agenda Sidebar */}
+        <div className="lg:col-span-4 space-y-4">
+          <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-2xs space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#1E7F3B]">
+                  Detail Agenda
+                </p>
+                <h3 className="font-black text-[#111813] text-lg leading-tight mt-0.5">
+                  {DAY_FULL[selectedDate.getDay()]}, {String(selectedDate.getDate()).padStart(2, "0")}{" "}
+                  {MONTHS[selectedDate.getMonth()]} {selectedDate.getFullYear()}
+                </h3>
+                <p className="text-xs text-[#4B5563] mt-1">
+                  {selectedEvents.length > 0
+                    ? `${selectedEvents.length} agenda dijadwalkan berlangsung`
+                    : "Tidak ada agenda pada tanggal ini."}
+                </p>
+              </div>
+              <div className="w-9 h-9 rounded-xl bg-[#EDF7EF] text-[#1E7F3B] flex items-center justify-center shrink-0">
+                <CalendarDays className="w-4 h-4" />
+              </div>
+            </div>
+
+        
           </div>
 
-          <div>
-            <p className="font-black text-slate-900 text-lg leading-tight">
-              {DAY_FULL[selectedDate.getDay()]}, {String(selectedDate.getDate()).padStart(2, "0")}
-            </p>
-            <p className="font-black text-brand-dark text-lg leading-tight">
-              {MONTHS[selectedDate.getMonth()]} {selectedDate.getFullYear()}
-            </p>
-            <p className="text-[11px] text-slate-500 mt-2">
-              {selectedEvents.length > 0
-                ? `${selectedEvents.length} inisiatif aksi sosial dijadwalkan berlangsung.`
-                : "Tidak ada aksi terjadwal pada tanggal ini."}
-            </p>
-          </div>
-
-          <div className="space-y-2">
+          <div className="space-y-3">
             {selectedEvents.length > 0 ? (
               selectedEvents.map(({ act, kind }) => (
-                <Link
+                <div
                   key={act.id + kind}
-                  href={`/activity/${act.id}`}
-                  className="block p-3 rounded-lg border border-slate-200 hover:border-brand hover:bg-brand-soft transition space-y-1"
+                  className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-2xs space-y-3"
                 >
-                  <span
-                    className={`inline-block text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
-                      kind === "deadline"
-                        ? "bg-red-50 text-red-600 border border-red-100"
-                        : "bg-brand-light text-brand-dark"
-                    }`}
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
+                        kind === "deadline"
+                          ? "bg-rose-50 text-rose-600 border border-rose-200"
+                          : "bg-[#DCF0E3] text-[#142818]"
+                      }`}
+                    >
+                      {kind === "deadline" ? "Batas Pendaftaran" : act.category}
+                    </span>
+                    <span className="text-[11px] font-bold text-[#4B5563] inline-flex items-center gap-1">
+                      <Users className="w-3 h-3 text-[#1E7F3B]" />
+                      {act.registered}/{act.quota}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h4 className="font-extrabold text-sm text-[#111813] leading-snug">
+                      {act.title}
+                    </h4>
+                    {act.description && (
+                      <p className="text-xs text-[#4B5563] line-clamp-2 mt-1 leading-relaxed">
+                        {act.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="text-xs text-[#4B5563] space-y-1 pt-1 border-t border-slate-100">
+                    <p className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#1E7F3B] shrink-0" />
+                      <span className="truncate">{act.location}</span>
+                    </p>
+                    {act.organizer && (
+                      <p className="text-[11px] text-slate-500">Penyelenggara: {act.organizer}</p>
+                    )}
+                  </div>
+
+                  <Link
+                    href={`/activity/${act.id}`}
+                    className="block w-full py-2.5 text-center bg-gradient-to-r from-[#142818] to-[#1E7F3B] hover:opacity-95 text-white text-xs font-bold rounded-xl shadow-sm transition"
                   >
-                    {kind === "deadline" ? "Batas Pendaftaran" : `Pelaksanaan · ${act.category}`}
-                  </span>
-                  <h5 className="font-bold text-xs text-slate-900 leading-snug">{act.title}</h5>
-                  <p className="flex items-center gap-1 text-[11px] text-slate-500">
-                    <MapPin className="w-3 h-3 text-brand shrink-0" /> {act.location}
-                  </p>
-                  <p className="text-[10px] text-slate-400">
-                    Kuota {act.registered}/{act.quota} relawan · {act.type}
-                  </p>
-                </Link>
+                    Daftar Aksi Ini
+                  </Link>
+                </div>
               ))
             ) : (
-              <div className="py-6 text-center space-y-2">
+              <div className="bg-white p-8 rounded-3xl border border-dashed border-slate-200 text-center space-y-2">
                 <p className="text-xs text-slate-400">
                   {filter === "Diikuti Saya"
                     ? "Anda belum terdaftar pada kegiatan apa pun."
-                    : "Pilih tanggal bertanda untuk melihat agenda."}
+                    : "Pilih tanggal bertanda hijau/merah untuk melihat detail agenda."}
                 </p>
                 {filter === "Diikuti Saya" && (
                   <Link
                     href="/activity"
-                    className="inline-block px-4 py-2 bg-brand text-white text-[11px] font-bold rounded-lg"
+                    className="inline-block px-4 py-2 bg-gradient-to-r from-[#142818] to-[#1E7F3B] text-white text-xs font-bold rounded-full"
                   >
                     Cari Kegiatan
                   </Link>
@@ -314,49 +367,6 @@ export default function CalendarView({ activities }: { activities: Act[] }) {
               </div>
             )}
           </div>
-
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <button
-              onClick={downloadBriefing}
-              disabled={!selectedEvents.length}
-              className="flex items-center justify-center gap-1.5 py-2.5 bg-brand hover:bg-brand-dark text-white text-[11px] font-bold rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Download className="w-3.5 h-3.5" /> Unduh Briefing
-            </button>
-            <a
-              href={routeUrl || "#"}
-              target={routeUrl ? "_blank" : undefined}
-              rel="noreferrer"
-              aria-disabled={!routeUrl}
-              className={`flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-bold rounded-lg transition border ${
-                routeUrl
-                  ? "border-slate-200 text-slate-700 hover:bg-slate-100"
-                  : "border-slate-200 text-slate-400 pointer-events-none"
-              }`}
-            >
-              <MapPin className="w-3.5 h-3.5" /> Rute Maps
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center gap-3">
-        <p className="font-black text-slate-900 text-xs shrink-0">Panduan Indikator Kalender:</p>
-        <div className="flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-slate-500 font-semibold">
-          <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-sm bg-amber-400 ring-2 ring-amber-200" /> Hari ini
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-sm bg-brand" /> Kegiatan Aksi Terjadwal
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-sm bg-amber-100 border border-amber-300" /> Kuota Kritis
-            (&lt;15 Kursi)
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-sm bg-red-100 border border-red-300" /> Batas Akhir
-            Pendaftaran
-          </span>
         </div>
       </div>
     </div>

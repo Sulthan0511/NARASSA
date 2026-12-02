@@ -8,9 +8,7 @@ import {
   Wallet,
   CalendarDays,
   Users,
-  Clock,
   ShieldCheck,
-  Award,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -29,85 +27,73 @@ export default async function AdminPage() {
     {
       label: "Total Terkumpul",
       value: formatRupiah(totalCollected),
+      badge: "Akumulatif",
       icon: Wallet,
-      color: "bg-teal-50 text-teal-700 border-teal-200",
+      color: "bg-emerald-50 text-[#1E7F3B]",
+      badgeColor: "bg-emerald-50 text-[#1E7F3B]",
     },
     {
       label: "Program Donasi",
       value: String(db.donations.length),
+      badge: "Aktif",
       icon: ShieldCheck,
-      color: "bg-blue-50 text-blue-700 border-blue-200",
+      color: "bg-blue-50 text-blue-700",
+      badgeColor: "bg-blue-50 text-blue-700",
     },
     {
       label: "Kegiatan Relawan",
       value: String(db.activities.length),
+      badge: "Berjalan",
       icon: CalendarDays,
-      color: "bg-indigo-50 text-indigo-700 border-indigo-200",
+      color: "bg-purple-50 text-purple-700",
+      badgeColor: "bg-purple-50 text-purple-700",
     },
     {
       label: "Kandidat Menunggu",
       value: String(db.applications.filter((a) => a.status === "Menunggu").length),
+      badge: "Review",
       icon: Users,
-      color: "bg-purple-50 text-purple-700 border-purple-200",
-    },
-    {
-      label: "Verifikasi Donasi",
-      value: String(db.txs.filter(isPending).length),
-      icon: Clock,
-      color: "bg-amber-50 text-amber-700 border-amber-200",
-      alert: db.txs.filter(isPending).length > 0,
-    },
-    {
-      label: "Pengguna Terdaftar",
-      value: String(db.users.length),
-      icon: Award,
-      color: "bg-slate-50 text-slate-700 border-slate-200",
+      color: "bg-indigo-50 text-indigo-700",
+      badgeColor: "bg-indigo-50 text-indigo-700",
     },
   ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-          
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              Admin NARASSA
-            </h1>
-          </div>
-          <p className="text-xs text-slate-500">
-            Pusat kendali donasi QRIS pribadi, verifikasi dana, kegiatan relawan, grafik analitik harian, dan e-sertifikat.
+      {/* Dark Green Gradient Admin Header */}
+      <div className="bg-gradient-to-r from-[#142818] via-[#1B3420] to-[#1E7F3B] rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
+        <div className="space-y-1.5">
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+            Admin NARASSA
+          </h1>
+          <p className="text-xs sm:text-sm text-white/80 max-w-2xl leading-relaxed">
+            Pusat kendali donasi QRIS pribadi, verifikasi transfer, koordinasi relawan lapangan, pemantauan analitik harian, dan penerbitan e-sertifikat kegiatan.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-extrabold bg-teal-50 text-teal-800 border border-teal-200 px-3.5 py-1.5 rounded-xl shadow-2xs">
-            Admin: {user.name}
-          </span>
-        </div>
+        <span className="text-xs font-extrabold bg-white/15 border border-white/25 text-white px-4 py-2 rounded-full backdrop-blur-xs self-start sm:self-auto shrink-0">
+          {user.name}
+        </span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      {/* 4 Main Stat Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((s) => {
           const Icon = s.icon;
           return (
             <div
               key={s.label}
-              className={`bg-white border rounded-2xl p-4 space-y-2 shadow-2xs hover:shadow-xs transition ${
-                s.alert ? "border-amber-300 ring-2 ring-amber-100" : "border-slate-200/80"
-              }`}
+              className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs hover:shadow-xs transition"
             >
               <div className="flex items-center justify-between">
-                <span className={`w-7 h-7 rounded-lg flex items-center justify-center ${s.color}`}>
+                <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${s.color}`}>
                   <Icon className="w-4 h-4" />
                 </span>
-                {s.alert && (
-                  <span className="text-[9px] font-black uppercase tracking-wider bg-amber-500 text-white px-1.5 py-0.2 rounded-md">
-                    Perlu Cek
-                  </span>
-                )}
+                <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${s.badgeColor}`}>
+                  {s.badge}
+                </span>
               </div>
               <div>
-                <p className="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">
+                <p className="text-lg sm:text-xl font-black text-slate-900 tracking-tight truncate">
                   {s.value}
                 </p>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-tight mt-0.5">

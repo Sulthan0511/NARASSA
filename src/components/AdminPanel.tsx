@@ -326,9 +326,9 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                   key={t.key}
                   type="button"
                   onClick={() => setTab(t.key)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition shrink-0 whitespace-nowrap cursor-pointer select-none ${
+                  className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition shrink-0 whitespace-nowrap cursor-pointer select-none ${
                     active
-                      ? "bg-brand text-white shadow-xs"
+                      ? "bg-gradient-to-r from-[#142818] to-[#1E7F3B] text-white shadow-xs"
                       : "bg-slate-50 border border-slate-200/60 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
@@ -360,7 +360,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
           {/* Tombol Terbitkan Kegiatan di Sisi Kanan Tab */}
           <button
             onClick={openCreate}
-            className="shrink-0 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap"
+            className="shrink-0 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-full text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">Terbitkan Kegiatan</span>
