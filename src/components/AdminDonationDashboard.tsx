@@ -228,9 +228,7 @@ export default function AdminDonationDashboard({
         </div>
       </div>
 
-      {/* ============================================================== */}
-      {/* GRAFIK PEMASUKAN DONASI HARIAN (DAILY INCOME CHART)            */}
-      {/* ============================================================== */}
+      
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
@@ -316,9 +314,7 @@ export default function AdminDonationDashboard({
         </div>
       </div>
 
-      {/* ============================================================== */}
-      {/* 2 KOLOM: TUJUAN DONASI TERBESAR & STATUS VERIFIKASI TRANSAKSI  */}
-      {/* ============================================================== */}
+      
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEADERBOARD TUJUAN DONASI TERBESAR */}
         <div className="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xs">

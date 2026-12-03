@@ -192,7 +192,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
     );
   };
 
-  /* --- Program donasi: tambah / ubah / hapus (dibuat khusus oleh admin) --- */
+
   const openDonCreate = () => {
     setEditDonId(null);
     setNewDon({
@@ -230,7 +230,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
     run(() => api(`/api/admin/donations/${d.id}`, { method: "DELETE" }), "Program donasi dihapus.");
   };
 
-  /* --- QR absensi kegiatan (dipakai member saat hari pelaksanaan) --- */
+
   const makeQr = async (a: ActivityRow) => {
     if (!a.absenCode) {
       setQrImg("");
@@ -300,9 +300,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
 
   return (
     <div className="space-y-6">
-      {/* ============================================================== */}
-      {/* 1. BAGIAN UTAMA: DASHBOARD DONASI HARIAN & GRAFIK VISUALISASI   */}
-      {/* ============================================================== */}
+
       <AdminDonationDashboard
         txs={initial.txs}
         donations={initial.donations}
@@ -312,12 +310,10 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
         }}
       />
 
-      {/* ============================================================== */}
-      {/* 2. TAB-TAB PENGELOLAAN DENGAN SLIDER OVERFLOW (HORIZONTAL)      */}
-      {/* ============================================================== */}
+
       <div id="admin-management-tabs" className="space-y-4 pt-2">
         <div className="flex items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-2xs">
-          {/* Slider Tab Bar dengan Overflow Horizontal Mulus */}
+
           <div className="flex-1 overflow-x-auto no-scrollbar scroll-smooth flex items-center gap-1.5 py-0.5">
             {TABS.map((t) => {
               const active = tab === t.key;
@@ -357,7 +353,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
             })}
           </div>
 
-          {/* Tombol Terbitkan Kegiatan di Sisi Kanan Tab */}
+          
           <button
             onClick={openCreate}
             className="shrink-0 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-full text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap"

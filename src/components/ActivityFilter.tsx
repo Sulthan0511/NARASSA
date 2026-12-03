@@ -78,7 +78,6 @@ function FilterInner({ count, categories, regions }: Props) {
             </button>
           </form>
 
-          {/* Category Pills inside Hero */}
           <div className="w-full max-w-full overflow-x-auto no-scrollbar pt-1">
             <div className="inline-flex items-center justify-center gap-2 min-w-max px-2">
               {categories.map((c) => {
@@ -103,7 +102,6 @@ function FilterInner({ count, categories, regions }: Props) {
         </div>
       </section>
 
-      {/* Filter & Sort Bar Below Hero */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
         <div className="bg-white border border-slate-200/80 rounded-2xl p-3 sm:px-4 flex flex-wrap gap-2.5 items-center justify-between shadow-2xs">
           <div className="flex flex-wrap gap-2 items-center">

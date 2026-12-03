@@ -4,14 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ScanLine, Camera, CameraOff, Keyboard, UserCheck } from "lucide-react";
 import { api, toast } from "@/lib/client";
 
-/**
- * ABSRELASI — pemindai QR absensi milik member.
- *
- * QR-nya dibuat oleh ADMIN (panel /admin -> tab Kegiatan Relawan -> QR Absen).
- * Payload QR:  NARASSA:<activityId>:<kodeAbsen>
- * Setiap scan berhasil -> POST /api/attendance { activityId, code } ->
- * kehadiran langsung tercatat dan muncul di daftar admin kegiatan tersebut.
- */
+
 interface Props {
   activities: { id: string; title: string }[];
 }
@@ -35,12 +28,12 @@ export default function AttendanceTabs({ activities }: Props) {
         scanner.clear();
       }
     } catch {
-      /* kamera sudah berhenti */
+  
     }
     setCamOn(false);
   };
 
-  // berhenti saat komponen dilepas
+ 
   useEffect(() => {
     return () => {
       void stopCam();
@@ -48,7 +41,7 @@ export default function AttendanceTabs({ activities }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // berhenti saat beralih ke mode input manual
+ 
   useEffect(() => {
     if (mode === "manual") void stopCam();
     // eslint-disable-next-line react-hooks/exhaustive-deps
