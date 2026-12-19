@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getDB } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
-import { daysLeft } from "@/lib/format";
+import { daysLeft, formatRupiah } from "@/lib/format";
 import RegisterButton from "@/components/RegisterButton";
 import ActivityTabs from "@/components/ActivityTabs";
 
@@ -121,7 +121,7 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
                         {rel.location} · {rel.date}
                       </p>
                       <p className="text-xs font-bold text-emerald-700 mt-1">
-                        Gratis · {rel.quota - rel.registered} slot
+                        {(rel.fee ?? 0) > 0 ? formatRupiah(rel.fee!) : "Gratis"} · {rel.quota - rel.registered} slot
                       </p>
                     </div>
                   </Link>
@@ -144,7 +144,11 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
               Tutup {item.deadline} · <strong className="text-brand-dark">{sisaHari > 0 ? `${sisaHari} hari lagi` : "Ditutup"}</strong>
             </p>
             <p className="text-xs font-bold text-slate-800">
-              Biaya Partisipasi: <span className="text-emerald-700 font-black">Gratis</span> ({item.registered}/{item.quota} Terdaftar)
+              Biaya Partisipasi:{" "}
+              <span className="text-emerald-700 font-black">
+                {(item.fee ?? 0) > 0 ? formatRupiah(item.fee!) : "Gratis"}
+              </span>{" "}
+              ({item.registered}/{item.quota} Terdaftar)
             </p>
           </div>
 

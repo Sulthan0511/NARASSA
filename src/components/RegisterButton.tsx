@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { X, ArrowLeft, AlertTriangle, Building2, CheckCircle2 } from "lucide-react";
 import { api, toast } from "@/lib/client";
+import { formatRupiah } from "@/lib/format";
 import type { Activity, Application } from "@/lib/types";
 
 export default function RegisterButton({
@@ -170,6 +171,12 @@ export default function RegisterButton({
               </div>
             ) : (
               <form onSubmit={submit} className="space-y-4">
+                {(item.fee ?? 0) > 0 && (
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-slate-700">Biaya Partisipasi</span>
+                    <span className="font-black text-[#1E7F3B] text-sm">{formatRupiah(item.fee!)}</span>
+                  </div>
+                )}
                 {/* Mini Card Kegiatan */}
                 <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3">
                   {item.image ? (

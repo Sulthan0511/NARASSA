@@ -80,6 +80,7 @@ export interface Activity {
   deadline: string;
   quota: number;
   registered: number;
+  fee?: number;
   image: string;
   requirements: string[];
   perks: string[];

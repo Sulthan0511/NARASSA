@@ -133,6 +133,7 @@ export default async function AdminPage() {
             deadline: a.deadline,
             quota: a.quota,
             registered: a.registered,
+            fee: a.fee ?? 0,
             description: a.description,
             absenCode: a.absenCode,
             image: a.image,

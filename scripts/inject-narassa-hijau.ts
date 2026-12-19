@@ -168,6 +168,7 @@ async function main() {
       deadline: "2026-12-19",
       quota: 100,
       registered: 0,
+      fee: 15000,
       image:
         "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=600&q=80",
       requirements: [
@@ -251,8 +252,9 @@ async function main() {
   }
 
   const totalAccepted = db.applications.filter(
-    (a) => a.activityId === ACTIVITY_ID && a.status === "Diterima"
+    (a) => a.activityId === targetActivityId && a.status === "Diterima"
   ).length;
+  act.fee = 15000;
   act.registered = totalAccepted;
   if (act.quota < totalAccepted) act.quota = totalAccepted;
 

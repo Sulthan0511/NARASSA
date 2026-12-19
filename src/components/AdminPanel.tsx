@@ -45,6 +45,7 @@ export interface ActivityRow {
   deadline: string;
   quota: number;
   registered: number;
+  fee?: number;
   description: string;
   absenCode?: string;
   image?: string;
@@ -136,6 +137,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
     date: "",
     deadline: "",
     quota: 20,
+    fee: 0,
     description: "",
     image: "",
   });
@@ -170,6 +172,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
       date: "",
       deadline: "",
       quota: 20,
+      fee: 0,
       description: "",
       image: "",
     });
@@ -187,6 +190,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
       date: a.date,
       deadline: a.deadline,
       quota: a.quota,
+      fee: a.fee ?? 0,
       description: a.description,
       image: a.image || "",
     });
@@ -517,7 +521,12 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                   <tr key={a.id} className="hover:bg-slate-50">
                     <td className="py-3 px-4">
                       <p className="font-bold text-slate-900 max-w-[260px] line-clamp-2">{a.title}</p>
-                      <p className="text-[10px] text-slate-400">{a.location}</p>
+                      <p className="text-[10px] text-slate-400">
+                        {a.location} ·{" "}
+                        <span className={(a.fee ?? 0) > 0 ? "text-[#1E7F3B] font-bold" : ""}>
+                          {(a.fee ?? 0) > 0 ? formatRupiah(a.fee!) : "Gratis"}
+                        </span>
+                      </p>
                     </td>
                     <td className="py-3 px-4">
                       <span className="text-[10px] font-bold text-brand-dark bg-brand-light px-2 py-0.5 rounded uppercase">
@@ -1211,7 +1220,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                 Format gambar bebas. {activityPhoto ? `Dipilih: ${activityPhoto.name}` : newAct.image ? "Foto saat ini tetap digunakan jika tidak memilih file baru." : "Jika kosong, foto bawaan akan digunakan."}
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div>
                 <label className="font-bold text-slate-700">Pelaksanaan</label>
                 <input
@@ -1236,6 +1245,18 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                   type="number"
                   value={newAct.quota}
                   onChange={(e) => setNewAct({ ...newAct, quota: parseInt(e.target.value) || 1 })}
+                  className={field}
+                />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Biaya (Rp)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step={1000}
+                  value={newAct.fee}
+                  onChange={(e) => setNewAct({ ...newAct, fee: Math.max(0, parseInt(e.target.value) || 0) })}
+                  placeholder="0 = Gratis"
                   className={field}
                 />
               </div>

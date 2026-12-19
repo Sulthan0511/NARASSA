@@ -69,6 +69,7 @@ create table if not exists public.activities (
   deadline      text,                              -- batas pendaftaran
   quota         bigint not null default 0,
   registered    bigint not null default 0,
+  fee           bigint not null default 0,
   image         text,
   requirements  jsonb not null default '[]'::jsonb,
   perks         jsonb not null default '[]'::jsonb,
@@ -451,6 +452,7 @@ insert into public.settings ("key", "value") values
 on conflict ("key") do update set "value" = excluded."value";
 
 -- Tambah kolom baru jika tabel sudah ada sebelumnya
+alter table public.activities add column if not exists fee bigint not null default 0;
 alter table public.users add column if not exists gender text;
 alter table public.txs add column if not exists "donorEmail" text;
 alter table public.txs add column if not exists "donorPhone" text;
