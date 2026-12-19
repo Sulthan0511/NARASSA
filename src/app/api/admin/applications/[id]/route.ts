@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { error, json, readBody } from "@/lib/api";
 import { mutate } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
@@ -14,6 +15,14 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const app = m.applications.find((a) => a.id === id);
     if (!app) return false;
     app.status = b.status as typeof app.status;
+    if (app.paymentProof) {
+      app.paymentStatus =
+        b.status === "Diterima"
+          ? "Dikonfirmasi"
+          : b.status === "Ditolak"
+          ? "Ditolak"
+          : "Menunggu Verifikasi";
+    }
     m.notifications.unshift({
       id: "nt-" + Date.now().toString(36),
       userId: app.userId,
@@ -26,5 +35,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     return true;
   });
   if (!ok) return error("Pendaftar tidak ditemukan.", 404);
+  revalidatePath("/activity");
+  revalidatePath("/admin");
   return json({ ok: true });
 }

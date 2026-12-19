@@ -19,7 +19,7 @@ export default async function AttendancePage() {
       id: a.id,
       at: a.checkInAt,
       activity:
-        db.activities.find((x) => x.id === a.activityId)?.title || "Presensi umum / bebas",
+        db.activities.find((x) => x.id === a.activityId)?.title || "Presensi",
     }));
 
   return (
@@ -28,9 +28,9 @@ export default async function AttendancePage() {
         <div className="w-12 h-12 bg-brand rounded-2xl flex items-center justify-center mx-auto">
           <QrCode className="w-6 h-6 text-white" />
         </div>
-        <h1 className="text-xl font-extrabold text-slate-900">Absensi Relawan via QR Code</h1>
+        <h1 className="text-xl font-extrabold text-slate-900">Absensi Kegiatan</h1>
         <p className="text-xs text-slate-500">
-          Pindai QR absensi yang disediakan admin/petugas di lokasi kegiatan.
+          Pindai QR absensi yang disediakan di lokasi kegiatan.
         </p>
       </div>
 

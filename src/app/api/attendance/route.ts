@@ -31,9 +31,17 @@ export async function POST(req: Request) {
     const act = m.activities.find((a) => a.id === activityId);
     if (!act) return { fail: "Kegiatan tidak ditemukan." } as const;
     if (!act.absenCode)
-      return { fail: "Kegiatan ini belum memiliki kode absen (dibuat oleh admin)." } as const;
+      return { fail: "Kegiatan ini belum memiliki kode absen." } as const;
     if (act.absenCode.toUpperCase() !== code.toUpperCase())
       return { fail: "Kode absen tidak sesuai dengan kegiatan ini." } as const;
+
+    const app = m.applications.find(
+      (a) => a.activityId === act.id && a.userId === user.id
+    );
+    if (!app)
+      return { fail: "Anda belum terdaftar pada kegiatan ini. Hanya peserta terdaftar yang dapat melakukan absensi." } as const;
+    if (app.status !== "Diterima")
+      return { fail: `Pendaftaran Anda berstatus "${app.status}". Hanya peserta yang sudah diterima yang dapat absen.` } as const;
 
     const already = m.attendance.find(
       (a) => a.userId === user.id && a.activityId === act.id
@@ -52,7 +60,7 @@ export async function POST(req: Request) {
       id: uid("nt-"),
       userId: user.id,
       title: "Kehadiran tercatat",
-      body: `Absensi Anda untuk "${act.title}" berhasil dicatat dan diterima panitia.`,
+      body: `Absensi Anda untuk "${act.title}" berhasil dicatat.`,
       type: "relawan",
       read: false,
       createdAt: now.toISOString().split("T")[0],

@@ -166,7 +166,10 @@ create table if not exists public.applications (
   phone          text,
   motivation     text,
   status         text not null default 'Menunggu', -- 'Menunggu' | 'Diterima' | 'Ditolak'
-  "appliedDate"  text
+  "appliedDate"  text,
+  fee            bigint not null default 0,
+  "paymentProof" text,
+  "paymentStatus" text
 );
 
 create index if not exists idx_applications_activity on public.applications ("activityId");
@@ -453,6 +456,9 @@ on conflict ("key") do update set "value" = excluded."value";
 
 -- Tambah kolom baru jika tabel sudah ada sebelumnya
 alter table public.activities add column if not exists fee bigint not null default 0;
+alter table public.applications add column if not exists fee bigint not null default 0;
+alter table public.applications add column if not exists "paymentProof" text;
+alter table public.applications add column if not exists "paymentStatus" text;
 alter table public.users add column if not exists gender text;
 alter table public.txs add column if not exists "donorEmail" text;
 alter table public.txs add column if not exists "donorPhone" text;

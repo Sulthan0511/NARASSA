@@ -101,6 +101,9 @@ export interface Application {
   motivation: string;
   status: "Menunggu" | "Diterima" | "Ditolak";
   appliedDate: string;
+  fee?: number;
+  paymentProof?: string;
+  paymentStatus?: "Menunggu Verifikasi" | "Dikonfirmasi" | "Ditolak";
 }
 
 export interface Certificate {

@@ -20,6 +20,7 @@ import {
   Eye,
   ZoomIn,
   CheckCircle2,
+  Download,
   RefreshCw,
   MapPin,
   Phone,
@@ -128,6 +129,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [userProfileTab, setUserProfileTab] = useState<"activities" | "donations">("activities");
   const [showParticipantsAct, setShowParticipantsAct] = useState<ActivityRow | null>(null);
+  const [previewAppProof, setPreviewAppProof] = useState<any | null>(null);
   const [certForm, setCertForm] = useState({ userId: "", activityTitle: "", role: "", hoursCount: 8 });
   const [newAct, setNewAct] = useState({
     title: "",
@@ -435,7 +437,14 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                         <span className="block text-[10px] text-slate-400 font-normal">{c.email}</span>
                       </button>
                     </td>
-                    <td className="py-3 px-4 max-w-[220px]">{c.activityTitle}</td>
+                    <td className="py-3 px-4 max-w-[220px]">
+                      <p>{c.activityTitle}</p>
+                      {(c.fee ?? 0) > 0 && (
+                        <span className="inline-block mt-1 text-[10px] font-bold text-[#1E7F3B] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                          Berbayar: {formatRupiah(c.fee)}
+                        </span>
+                      )}
+                    </td>
                     <td className="py-3 px-4 text-slate-500">{c.appliedDate}</td>
                     <td className="py-3 px-4">
                       <span className={`px-2 py-0.5 rounded font-bold text-[10px] ${statusChip(c.status)}`}>
@@ -444,6 +453,16 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex flex-wrap gap-1">
+                        {c.paymentProof && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewAppProof(c)}
+                            className="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded text-[10px] flex items-center gap-1 cursor-pointer border border-blue-200"
+                            title="Lihat bukti pembayaran QRIS"
+                          >
+                            <ZoomIn className="w-3 h-3" /> Bukti Bayar
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => openUserProfile(c.userId)}
@@ -1040,22 +1059,35 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                   <div className="w-56 h-56 mx-auto bg-slate-100 rounded-xl animate-pulse" />
                 )}
                 <div className="text-center space-y-1">
-                  <p className="text-[11px] text-slate-500">Kode absensi (cadangan bila kamera tidak bisa dipakai):</p>
+                  <p className="text-[11px] text-slate-500">Kode absensi:</p>
                   <p className="font-mono font-black text-lg text-slate-900">{showQr.absenCode}</p>
-                  <div className="flex justify-center gap-2 pt-1">
+                  <div className="flex flex-wrap justify-center gap-2 pt-1">
+                    {qrImg && (
+                      <a
+                        href={qrImg}
+                        download={`QR-Absen-${showQr.id}.png`}
+                        onClick={() => toast("Gambar QR berhasil diunduh.")}
+                        className="px-3 py-1.5 bg-emerald-50 text-[#1E7F3B] border border-emerald-200 hover:bg-emerald-100 text-[11px] font-bold rounded-lg flex items-center gap-1"
+                      >
+                        <Download className="w-3.5 h-3.5" /> Unduh QR
+                      </a>
+                    )}
                     <button
                       onClick={copyAbsenCode}
-                      className="px-3 py-1.5 bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg flex items-center gap-1"
+                      className="px-3 py-1.5 bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg flex items-center gap-1 cursor-pointer"
                     >
                       <Copy className="w-3.5 h-3.5" /> Salin Kode
                     </button>
                     <button
                       onClick={() => genAbsenCode(true)}
-                      className="px-3 py-1.5 bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg"
+                      className="px-3 py-1.5 bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg cursor-pointer"
                     >
                       Buat Ulang Kode
                     </button>
                   </div>
+                  <p className="text-[10px] text-slate-400 pt-1">
+                    QR dapat diunduh/di-screenshot untuk scan peserta secara bersamaan.
+                  </p>
                 </div>
               </>
             )}
@@ -1853,6 +1885,70 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
           </div>
         );
       })()}
+
+      {/* MODAL PREVIEW BUKTI PEMBAYARAN KEGIATAN */}
+      {previewAppProof && (
+        <div className="fixed inset-0 z-[70] bg-slate-950/75 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+            <div className="flex justify-between items-center border-b pb-2">
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">Bukti Pembayaran QRIS</h3>
+                <p className="text-[11px] text-slate-500">
+                  {previewAppProof.name} · {formatRupiah(previewAppProof.fee || 0)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewAppProof(null)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                aria-label="Tutup"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-2 text-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewAppProof.paymentProof}
+                alt={`Bukti bayar ${previewAppProof.name}`}
+                className="max-h-[60vh] mx-auto rounded-lg object-contain"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const id = previewAppProof.id;
+                  setPreviewAppProof(null);
+                  run(
+                    () => api(`/api/admin/applications/${id}`, { method: "PATCH", body: { status: "Ditolak" } }),
+                    "Pendaftar ditolak."
+                  );
+                }}
+                className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs cursor-pointer"
+              >
+                Tolak
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const id = previewAppProof.id;
+                  setPreviewAppProof(null);
+                  run(
+                    () => api(`/api/admin/applications/${id}`, { method: "PATCH", body: { status: "Diterima" } }),
+                    "Pembayaran dikonfirmasi & pendaftar disetujui."
+                  );
+                }}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5" /> Konfirmasi &amp; Setujui
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       </div>{/* /admin-management-tabs */}
     </div>

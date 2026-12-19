@@ -266,9 +266,6 @@ export default function DonateButton({
     createPortal(
       <div className="fixed inset-0 z-[120] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
         <div className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-5 border border-slate-100 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
-          {/* ============================================================== */}
-          {/* STEP 1: CHECKOUT SESUAI REFERENSI PEDULY                        */}
-          {/* ============================================================== */}
           {step === "checkout" && (
             <div className="space-y-4">
               {/* Header Navigasi */}
@@ -481,9 +478,6 @@ export default function DonateButton({
             </div>
           )}
 
-          {/* ============================================================== */}
-          {/* STEP 2: SCAN QRIS PRIBADI & UPLOAD BUKTI TRANSFER              */}
-          {/* ============================================================== */}
           {step === "qris_upload" && (
             <div className="space-y-4">
               {/* Header Kembali */}
@@ -557,7 +551,7 @@ export default function DonateButton({
                 </div>
 
                 <p className="text-xs text-slate-600 max-w-xs mx-auto leading-relaxed">
-                  Buka m-Banking (<strong>BCA, Livin Mandiri, BRImo, BNI, BSI</strong>) atau E-Wallet (<strong>GoPay, OVO, Dana, ShopeePay</strong>), lalu scan QRIS di atas.
+                  Buka m-Banking atau E-Wallet, lalu scan QRIS di atas.
                 </p>
               </div>
 
@@ -676,9 +670,6 @@ export default function DonateButton({
             </div>
           )}
 
-          {/* ============================================================== */}
-          {/* STEP 3: SUKSES / TERKIRIM                                      */}
-          {/* ============================================================== */}
           {step === "success" && (
             <div className="py-6 text-center space-y-4">
               <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto shadow-sm">

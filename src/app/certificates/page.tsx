@@ -34,7 +34,7 @@ export default async function CertificatesPage() {
           <Award className="w-8 h-8 text-slate-300 mx-auto" />
           <p className="font-bold text-slate-600 text-sm">Belum ada sertifikat</p>
           <p className="text-xs text-slate-400">
-            Ikuti kegiatan relawan dan minta panitia menerbitkan sertifikat Anda.
+            Ikuti kegiatan relawan.
           </p>
           <Link
             href="/activity"

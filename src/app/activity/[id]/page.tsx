@@ -86,7 +86,7 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
                 href="/activity"
                 className="inline-block px-4 py-2 bg-white text-[#142818] font-bold text-xs rounded-full hover:bg-[#DCF0E3] transition shadow-2xs"
               >
-                Jelajahi Aksi Relawan &rarr;
+                Jelajahi Aksi Relawan
               </Link>
             </div>
 
@@ -97,7 +97,7 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
                   Kegiatan Serupa
                 </h4>
                 <Link href="/activity" className="text-xs font-bold text-brand-dark hover:underline">
-                  Lihat Semua &rarr;
+                  Lihat Semua
                 </Link>
               </div>
 

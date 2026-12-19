@@ -43,10 +43,10 @@ function FilterInner({ count }: { count: number }) {
         <div className="max-w-4xl mx-auto text-center space-y-5 relative z-10">
           <div className="space-y-2">
             <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-black text-white tracking-tight leading-tight">
-              Program Donasi Terpercaya
+              Program Donasi
             </h1>
             <p className="text-xs sm:text-sm text-white/80 max-w-xl mx-auto">
-              Salurkan kepedulian Anda secara terbuka, terverifikasi, dan 100% aman.
+              Salurkan kepedulian Anda secara terbuka dan aman.
             </p>
           </div>
 

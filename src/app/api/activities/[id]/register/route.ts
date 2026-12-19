@@ -8,7 +8,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const user = await getSessionUser();
   if (!user) return error("Silakan login untuk mendaftar relawan.", 401);
   if (user.role === "admin") return error("Akun admin tidak dapat mendaftar sebagai relawan.", 403);
-  const body = await readBody<{ phone: string; motivation: string }>(req);
+  const body = await readBody<{ phone: string; motivation: string; paymentProof?: string }>(req);
   if (!body.motivation?.trim()) return error("Motivasi wajib diisi.");
 
   let activityDetails: {
@@ -24,6 +24,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     if (act.registered >= act.quota) return { fail: "Kuota relawan sudah penuh." } as const;
     if (m.applications.some((a) => a.activityId === id && a.userId === user.id))
       return { fail: "Anda sudah terdaftar di kegiatan ini." } as const;
+
+    const fee = act.fee ?? 0;
+    const paymentProof = (body.paymentProof || "").trim();
+    if (fee > 0 && !paymentProof) {
+      return { fail: "Silakan unggah bukti pembayaran QRIS terlebih dahulu." } as const;
+    }
 
     activityDetails = {
       title: act.title,
@@ -43,13 +49,20 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       motivation: body.motivation.trim(),
       status: "Menunggu",
       appliedDate: new Date().toISOString().split("T")[0],
+      ...(fee > 0
+        ? {
+            fee,
+            paymentProof,
+            paymentStatus: "Menunggu Verifikasi" as const,
+          }
+        : {}),
     });
     act.registered += 1;
     m.notifications.unshift({
       id: uid("nt-"),
       userId: user.id,
       title: "Pendaftaran relawan terkirim",
-      body: `Pendaftaran Anda untuk "${act.title}" sedang menunggu seleksi panitia. Cek email Anda untuk konfirmasi pendaftaran.`,
+      body: `Pendaftaran Anda untuk "${act.title}" sedang menunggu verifikasi. Cek email Anda untuk konfirmasi pendaftaran.`,
       type: "relawan",
       read: false,
       createdAt: new Date().toISOString().split("T")[0],

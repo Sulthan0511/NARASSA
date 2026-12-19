@@ -138,13 +138,13 @@ export default function DonationSection({
                     isCenter ? "translate-y-0" : "-translate-y-16 pointer-events-none"
                   }`}
                 >
-                  {(don.urgent || don.verified) ? (
+                  {/* {(don.urgent || don.verified) ? (
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded-full bg-slate-900/75 backdrop-blur-md text-white shadow-sm">
                       {don.urgent ? "Kebutuhan Mendesak" : "Terverifikasi"}
                     </span>
                   ) : (
                     <span />
-                  )}
+                  )} */}
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-[#1E7F3B] text-white shadow-sm">
                     <Heart className="w-3 h-3 fill-white" />
                     {don.donorsCount} donasi
@@ -206,7 +206,7 @@ export default function DonationSection({
                   }`}
                 >
                   <div className="flex items-center justify-between text-[10px] font-extrabold tracking-wider uppercase text-[#4B5563]">
-                    <span>FUNDS RAISED / DANA TERKUMPUL</span>
+                    <span>DANA TERKUMPUL</span>
                     <Link
                       href={`/donation/${don.id}`}
                       className="text-[#1E7F3B] hover:underline font-bold"
@@ -280,7 +280,7 @@ export default function DonationSection({
             href="/donation"
             className="text-sm font-bold text-[#111813] hover:text-[#1E7F3B] transition-colors"
           >
-            Lihat Semua {totalCount > 24 ? `${totalCount}+` : "24+"} Program Penggalangan
+            Lihat Semua Program Penggalangan
           </Link>
         </div>
       </div>

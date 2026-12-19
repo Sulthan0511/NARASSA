@@ -30,15 +30,7 @@ export default function DonationCard({
         </Link>
 
         <div className="p-4 space-y-3">
-          <div className="flex items-center justify-between text-xs text-[#4B5563]">
-            <span className="font-semibold truncate">{item.organizer}</span>
-            {item.verified && (
-              <span className="flex items-center gap-1 text-[11px] font-bold text-[#1E7F3B] shrink-0">
-                <BadgeCheck className="w-3.5 h-3.5" /> Terverifikasi
-              </span>
-            )}
-          </div>
-
+        
           <Link href={`/donation/${item.id}`} className="block">
             <h3 className="font-extrabold text-[#111813] text-sm sm:text-[15px] line-clamp-2 leading-snug group-hover:text-[#1E7F3B] transition-colors">
               {item.title}
