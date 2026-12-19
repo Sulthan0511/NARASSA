@@ -29,6 +29,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     date?: string;
     deadline?: string;
     quota?: number;
+    fee?: number;
     description?: string;
     image?: string;
   }>(req);
@@ -51,6 +52,10 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     if (b.deadline !== undefined) act.deadline = b.deadline;
     if (b.description !== undefined) act.description = b.description;
     if (b.image !== undefined) act.image = b.image;
+    if (b.fee !== undefined) {
+      const f = Number(b.fee);
+      act.fee = Number.isFinite(f) ? Math.max(0, Math.round(f)) : 0;
+    }
     if (b.quota !== undefined) {
       const q = Number(b.quota);
       // kuota tidak boleh lebih kecil dari jumlah relawan yang sudah terdaftar

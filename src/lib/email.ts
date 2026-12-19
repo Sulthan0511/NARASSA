@@ -311,7 +311,7 @@ export async function sendVolunteerRegisteredEmail(params: {
         </table>
 
         <p style="font-size: 13px; line-height: 1.6; color: #64748b; margin: 0;">
-          Tim panitia akan meninjau motivasi pendaftaran Anda. Informasi teknis pelaksanaan dan grup koordinasi akan diperbarui melalui dashboard akun NARASSA Anda.
+          Tim akan meninjau motivasi pendaftaran Anda. Informasi teknis pelaksanaan dan grup koordinasi akan diperbarui melalui dashboard akun NARASSA Anda.
         </p>
       </td>
     </tr>

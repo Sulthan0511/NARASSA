@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MapPin, Calendar } from "lucide-react";
 import type { Activity, Application } from "@/lib/types";
+import { formatRupiah } from "@/lib/format";
 import RegisterButton from "./RegisterButton";
 
 function shortDate(dateStr: string) {
@@ -82,7 +83,13 @@ export default function ActivityCard({
 
         <div className="mt-auto pt-2 space-y-2">
           <div className="flex justify-between items-center text-[11px] font-bold">
-            <span className="text-[#4B5563]">Kuota</span>
+            <span className="text-[#4B5563]">
+              {(item.fee ?? 0) > 0 ? (
+                <span className="text-[#1E7F3B] font-extrabold">{formatRupiah(item.fee!)}</span>
+              ) : (
+                "Gratis"
+              )}
+            </span>
             <span className={full || critical ? "text-rose-600" : "text-[#111813]"}>
               {item.registered}/{item.quota} ({pct}%)
             </span>

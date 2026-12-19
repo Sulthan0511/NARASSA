@@ -19,7 +19,7 @@ const SECTIONS = [
   },
   {
     t: "5. Hak Pengguna",
-    b: "Anda berhak meminta koreksi, penonaktifan, atau penghapusan data pribadi dengan menghubungi halo@narassa.id.",
+    b: "Anda berhak meminta koreksi, penonaktifan, atau penghapusan data pribadi dengan menghubungi narassaindonesia@gmail.com.",
   },
   {
     t: "6. Keamanan Transaksi",

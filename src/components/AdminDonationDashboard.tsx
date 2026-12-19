@@ -221,7 +221,7 @@ export default function AdminDonationDashboard({
                 onClick={onNavigateToVerify}
                 className="text-[11px] font-bold text-[#1E7F3B] hover:underline flex items-center gap-0.5 cursor-pointer"
               >
-                Verifikasi Sekarang &rarr;
+                Verifikasi Sekarang
               </button>
             )}
           </div>
@@ -432,7 +432,7 @@ export default function AdminDonationDashboard({
               onClick={onNavigateToVerify}
               className="w-full py-2.5 bg-[#EDF7EF] hover:bg-[#DCF0E3] text-[#142818] font-bold text-xs rounded-xl border border-[#DCF0E3] transition cursor-pointer"
             >
-              &rarr; Periksa Antrean Verifikasi ({pendingTxs.length})
+              Periksa Antrean Verifikasi ({pendingTxs.length})
             </button>
           )}
         </div>

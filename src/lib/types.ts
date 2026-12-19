@@ -80,6 +80,7 @@ export interface Activity {
   deadline: string;
   quota: number;
   registered: number;
+  fee?: number;
   image: string;
   requirements: string[];
   perks: string[];
@@ -100,6 +101,9 @@ export interface Application {
   motivation: string;
   status: "Menunggu" | "Diterima" | "Ditolak";
   appliedDate: string;
+  fee?: number;
+  paymentProof?: string;
+  paymentStatus?: "Menunggu Verifikasi" | "Dikonfirmasi" | "Ditolak";
 }
 
 export interface Certificate {

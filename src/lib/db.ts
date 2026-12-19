@@ -79,12 +79,15 @@ const state = ((globalThis as any).__narassaDb ??= {
   cache: null,
   inflight: null,
   version: 0,
+  writeQueue: Promise.resolve(),
 }) as {
   cache: { at: number; data: DB } | null;
   /** fetch yang sedang berjalan — request bersamaan berbagi satu fetch (16 query) */
   inflight: Promise<DB> | null;
   /** naik setiap mutate(); mencegah fetch lama menimpa cache yang lebih baru */
   version: number;
+  /** antrean tulis berurutan agar scan/mutasi bersamaan tidak saling menimpa */
+  writeQueue: Promise<unknown>;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -202,7 +205,16 @@ async function fetchAll(client: SupabaseClient): Promise<DB> {
       }
     })
   );
-  return Object.fromEntries(pairs) as unknown as DB;
+  const db = Object.fromEntries(pairs) as unknown as DB;
+  const feeSetting = db.settings?.find((s) => s.key === "activity_fees")?.value;
+  if (feeSetting && typeof feeSetting === "object" && !Array.isArray(feeSetting)) {
+    const feeMap = feeSetting as Record<string, number>;
+    db.activities = db.activities.map((a) => ({
+      ...a,
+      fee: a.fee !== undefined && a.fee !== null ? Number(a.fee) : Number(feeMap[a.id] ?? 0),
+    }));
+  }
+  return db;
 }
 
 /**
@@ -224,15 +236,28 @@ async function fetchAll(client: SupabaseClient): Promise<DB> {
  *   5. Batalkan cache.
  */
 export async function mutate<T>(fn: (db: DB) => T): Promise<T> {
-  const db = await getDB({ fresh: true }); // tulis tidak boleh memakai data basi
-  const before = structuredClone(db) as unknown as Record<TableName, unknown[]>;
-  const result = fn(db);
-  const after = db as unknown as Record<TableName, unknown[]>;
+  const run = state.writeQueue.then(async () => {
+    const db = await getDB({ fresh: true }); // tulis tidak boleh memakai data basi
+    const before = structuredClone(db) as unknown as Record<TableName, unknown[]>;
+    const result = fn(db);
+    const after = db as unknown as Record<TableName, unknown[]>;
 
-  const changed = TABLES.filter(
-    (t) => JSON.stringify(before[t]) !== JSON.stringify(after[t])
-  );
-
+    const changed = TABLES.filter(
+      (t) => JSON.stringify(before[t]) !== JSON.stringify(after[t])
+    );
+    if (changed.includes("activities")) {
+      const feeMap: Record<string, number> = {};
+      for (const a of db.activities) {
+        if ((a.fee ?? 0) > 0) feeMap[a.id] = Number(a.fee);
+      }
+      const existingSetting = db.settings.find((s) => s.key === "activity_fees");
+      if (existingSetting) {
+        existingSetting.value = feeMap;
+      } else {
+        db.settings.push({ key: "activity_fees", value: feeMap });
+      }
+      if (!changed.includes("settings")) changed.push("settings");
+    }
   if (changed.length > 0) {
     persistLocal(db); // Simpan salinan lokal di mode dev (di-skip otomatis saat di Vercel)
     const client = getSupabaseClient();
@@ -252,11 +277,14 @@ export async function mutate<T>(fn: (db: DB) => T): Promise<T> {
         }
       }
     }
-  }
 
-  state.version++;
-  state.cache = { at: Date.now(), data: db };
-  return result;
+    state.version++;
+    state.cache = { at: Date.now(), data: db };
+    return result;
+  });
+
+  state.writeQueue = run.catch(() => {});
+  return run;
 }
 
 /** Pembuat ID unik (tidak berubah). */

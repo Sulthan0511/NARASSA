@@ -111,7 +111,7 @@ export default function AttendanceTabs({ activities, currentUserId }: Props) {
       const res = await api<{ title: string }>("/api/attendance", {
         body: { activityId: actId, code: scanCode },
       });
-      toast(`Kehadiran tercatat untuk "${res.title}". Panitia menerima data Anda.`);
+      toast(`Kehadiran tercatat untuk "${res.title}".`);
       setCode("");
       await stopCam();
       await fetchAttendees(actId);
@@ -131,7 +131,7 @@ export default function AttendanceTabs({ activities, currentUserId }: Props) {
   const handleDecoded = (text: string) => {
     const parts = String(text).split(":");
     if (parts.length !== 3 || parts[0] !== "NARASSA") {
-      toast("QR tidak dikenali. Gunakan QR absensi dari panitia.", "error");
+      toast("QR tidak dikenali. Gunakan QR absensi yang telah disediakan.", "error");
       return;
     }
     const [, actId, scanCode] = parts;
@@ -185,9 +185,9 @@ export default function AttendanceTabs({ activities, currentUserId }: Props) {
       {mode === "camera" && (
         <div className="bg-slate-900 text-white p-5 rounded-2xl space-y-4 border border-slate-800">
           <div className="text-center space-y-1">
-            <p className="text-xs font-extrabold text-white">Scan QR Absensi dari Panitia</p>
+            <p className="text-xs font-extrabold text-white">Scan QR Absensi</p>
             <p className="text-[11px] text-slate-400">
-              Arahkan kamera ke QR yang ditampilkan admin/petugas di lokasi kegiatan.
+              Arahkan kamera ke QR yang ditampilkan di lokasi kegiatan.
             </p>
           </div>
 
@@ -216,7 +216,7 @@ export default function AttendanceTabs({ activities, currentUserId }: Props) {
           </div>
 
           <p className="text-[10px] text-slate-500 text-center">
-            Bila kamera tidak didukung (misal di desktop), gunakan tab Input Kode Manual.
+            Bila kamera tidak berfungsi, gunakan tab Input Kode Manual.
           </p>
         </div>
       )}
@@ -360,9 +360,8 @@ export default function AttendanceTabs({ activities, currentUserId }: Props) {
       <div className="bg-brand-soft border border-brand-light rounded-xl p-4 flex items-start gap-3">
         <UserCheck className="w-5 h-5 text-brand-dark shrink-0 mt-0.5" />
         <p className="text-[11px] text-slate-600 leading-relaxed">
-          Setelah berhasil discan, kehadiran Anda langsung terkirim ke data admin untuk kegiatan
-          tersebut (bisa dilihat admin di menu <strong>Kegiatan Relawan → QR Absen</strong>) dan
-          muncul sebagai notifikasi di akun Anda.
+          Setelah berhasil discan, kehadiran Anda akan langsung terkirim ke data admin untuk kegiatan
+          tersebut
         </p>
       </div>
     </div>

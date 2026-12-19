@@ -42,13 +42,7 @@ export default function ActivityTabs({
             </div>
           </div>
 
-          <div className="bg-brand-soft border border-brand-light rounded-2xl p-4 flex items-start gap-3">
-            <Award className="w-5 h-5 text-brand shrink-0 mt-0.5" />
-            <div className="text-xs text-slate-800 leading-relaxed">
-              <strong className="font-extrabold text-brand-dark">Tersedia E-Sertifikat Resmi: </strong>
-              Selesaikan kegiatan relawan (tercatat hadir via absensi QR code saat acara) untuk otomatis mendapatkan e-sertifikat ber-barcode resmi NARASSA dan jam kontribusi sosial.
-            </div>
-          </div>
+          
 
           <div className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-3.5 shadow-2xs">
             <h3 className="text-sm font-extrabold text-slate-900">Detail Kegiatan</h3>

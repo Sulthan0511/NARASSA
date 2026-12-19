@@ -126,7 +126,7 @@ export default async function DonationDetail({ params }: { params: Promise<{ id:
                     </span>
                   </div>
                   <span className="font-bold text-brand-dark hover:underline flex items-center cursor-pointer text-[11px]">
-                    Transparansi &rarr;
+                    Transparansi
                   </span>
                 </div>
               )}
@@ -191,7 +191,7 @@ export default async function DonationDetail({ params }: { params: Promise<{ id:
                 href="/impact"
                 className="inline-block px-4 py-2 bg-white text-[#142818] font-bold text-xs rounded-full hover:bg-[#DCF0E3] transition shadow-2xs"
               >
-                Lihat Dampak Sosial &rarr;
+                Lihat Dampak Sosial
               </Link>
             </div>
 
@@ -202,7 +202,7 @@ export default async function DonationDetail({ params }: { params: Promise<{ id:
                   Aksi Sosial Pilihan
                 </h4>
                 <Link href="/donation" className="text-xs font-bold text-brand-dark hover:underline">
-                  Jelajahi &rarr;
+                  Jelajahi
                 </Link>
               </div>
 
