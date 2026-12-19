@@ -1,4 +1,7 @@
 import { getDB } from "@/lib/db";
+import { getSessionUser } from "@/lib/auth";
+import { ACTIVITY_CATEGORIES } from "@/lib/constants";
+import type { Application } from "@/lib/types";
 import ActivityCard from "@/components/ActivityCard";
 import { EmptyState } from "@/components/ui";
 import ActivityFilter from "@/components/ActivityFilter";
@@ -6,7 +9,7 @@ import ActivityFilter from "@/components/ActivityFilter";
 export const revalidate = 15;
 export const metadata = { title: "Cari Kegiatan Relawan" };
 
-const CAT_ORDER = ["Semua", "Lingkungan", "Pendidikan", "Bencana", "Anak", "Lansia"];
+const CAT_ORDER = ["Semua", ...ACTIVITY_CATEGORIES];
 
 export default async function ActivityPage({
   searchParams,
@@ -20,7 +23,15 @@ export default async function ActivityPage({
   }>;
 }) {
   const sp = await searchParams;
-  const db = await getDB();
+  const [db, user] = await Promise.all([getDB(), getSessionUser()]);
+  const appStatusByActivity = new Map<string, Application["status"]>();
+  if (user) {
+    for (const app of db.applications) {
+      if (app.userId === user.id) {
+        appStatusByActivity.set(app.activityId, app.status);
+      }
+    }
+  }
 
   const regionOf = (loc: string) => {
     const parts = loc.split(",").map((s) => s.trim());
@@ -78,7 +89,11 @@ export default async function ActivityPage({
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {items.map((a) => (
-              <ActivityCard key={a.id} item={a} />
+              <ActivityCard
+                key={a.id}
+                item={a}
+                applicationStatus={appStatusByActivity.get(a.id)}
+              />
             ))}
           </div>
         )}

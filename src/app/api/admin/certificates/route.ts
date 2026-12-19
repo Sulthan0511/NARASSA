@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { error, json, readBody } from "@/lib/api";
 import { getDB, mutate, uid } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
@@ -34,5 +35,7 @@ export async function POST(req: Request) {
     });
     return c;
   });
+  revalidatePath("/certificates");
+  revalidatePath("/admin");
   return json({ ok: true, certificate: cert });
 }

@@ -8,13 +8,6 @@ const NAV_LINKS: [string, string][] = [
   ["/impact", "Transparansi & Dampak"],
 ];
 
-const CATEGORY_LINKS: [string, string][] = [
-  ["/donation", "NARASSA Berbagi"],
-  ["/activity", "NARASSA Mengabdi"],
-  ["/activity?category=Lingkungan", "NARASSA Hijau"],
-  ["/activity?category=Pendidikan", "NARASSA Mengajar"],
-  ["/calendar", "NARASSA Ekspedisi"],
-];
 
 export default function Footer() {
   return (
@@ -39,53 +32,14 @@ export default function Footer() {
               Ruang bagi siapa pun yang ingin peduli, berkolaborasi, dan mewujudkan perubahan
               nyata melalui aksi sosial di seluruh Indonesia.
             </p>
-            <div className="flex gap-3 pt-1">
-              <a
-                href="#"
-                aria-label="Instagram"
-                className="w-9 h-9 rounded-xl bg-sage flex items-center justify-center text-slate-400 hover:bg-brand hover:text-white transition-all"
-              >
-                <Instagram className="w-4 h-4" />
-              </a>
-              <a
-                href="#"
-                aria-label="Facebook"
-                className="w-9 h-9 rounded-xl bg-sage flex items-center justify-center text-slate-400 hover:bg-brand hover:text-white transition-all"
-              >
-                <Facebook className="w-4 h-4" />
-              </a>
-              <a
-                href="#"
-                aria-label="YouTube"
-                className="w-9 h-9 rounded-xl bg-sage flex items-center justify-center text-slate-400 hover:bg-brand hover:text-white transition-all"
-              >
-                <Youtube className="w-4 h-4" />
-              </a>
-            </div>
+
           </div>
 
           {/* Column 2 — Quick Navigation */}
           <div>
-            <h4 className="font-bold text-slate-900 text-sm mb-4">Navigasi Cepat</h4>
+            <h4 className="font-bold text-slate-900 text-sm mb-4">Navigasi</h4>
             <ul className="space-y-3">
               {NAV_LINKS.map(([href, label]) => (
-                <li key={label}>
-                  <Link
-                    href={href}
-                    className="text-sm text-slate-500 hover:text-brand transition-colors"
-                  >
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Column 3 — Action Categories */}
-          <div>
-            <h4 className="font-bold text-slate-900 text-sm mb-4">Kategori Aksi</h4>
-            <ul className="space-y-3">
-              {CATEGORY_LINKS.map(([href, label]) => (
                 <li key={label}>
                   <Link
                     href={href}
@@ -118,16 +72,7 @@ export default function Footer() {
                   <Phone className="w-4 h-4 shrink-0" /> +62 21 5088 9421
                 </a>
               </li>
-              <li className="text-xs text-slate-400 pt-1">Senin–Sabtu · 08.00–17.00 WIB</li>
-              <li>
-                <Link
-                  href="/impact"
-                  className="text-sm text-brand hover:text-brand-dark transition-colors inline-flex items-center gap-1.5 font-semibold"
-                >
-                  Laporan Dampak <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
-              </li>
-            </ul>
+                         </ul>
           </div>
         </div>
       </div>

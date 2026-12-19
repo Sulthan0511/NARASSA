@@ -29,6 +29,7 @@ create table if not exists public.users (
   "passwordHash" text not null,
   role           text not null default 'user',  -- 'user' | 'admin'
   avatar         text,
+  gender         text,
   city           text,
   bio            text,
   "volunteerId"  text,
@@ -138,6 +139,8 @@ create table if not exists public.txs (
   "donationId" text not null references public.donations(id) on delete cascade,
   "userId"     text references public.users(id) on delete set null,
   "donorName"  text,
+  "donorEmail" text,
+  "donorPhone" text,
   amount       bigint not null default 0,
   method       text,
   anon         boolean not null default false,
@@ -172,6 +175,7 @@ create index if not exists idx_applications_user on public.applications ("userId
 create table if not exists public.certificates (
   id                 text primary key,
   "userId"           text not null references public.users(id) on delete cascade,
+  "activityId"       text references public.activities(id) on delete set null,
   "recipientName"    text,
   "activityTitle"    text,
   organizer          text,
@@ -445,6 +449,12 @@ on conflict ("id") do update set "companyName" = excluded."companyName", "picNam
 insert into public.settings ("key", "value") values
   ('payment_accounts', '[{"method":"QRIS","number":"9182000123456789","owner":"PT NARASSA INDONESIA"},{"method":"BCA","number":"123456789012","owner":"PT NARASSA INDONESIA"},{"method":"Mandiri","number":"141001234567890","owner":"PT NARASSA INDONESIA"},{"method":"BNI","number":"0123456789","owner":"PT NARASSA INDONESIA"},{"method":"BRI","number":"123450001234","owner":"PT NARASSA INDONESIA"},{"method":"GoPay","number":"081290008000","owner":"NARASSA INDONESIA"},{"method":"OVO","number":"081290008000","owner":"NARASSA INDONESIA"},{"method":"ShopeePay","number":"081290008000","owner":"NARASSA INDONESIA"}]'::jsonb)
 on conflict ("key") do update set "value" = excluded."value";
+
+-- Tambah kolom baru jika tabel sudah ada sebelumnya
+alter table public.users add column if not exists gender text;
+alter table public.txs add column if not exists "donorEmail" text;
+alter table public.txs add column if not exists "donorPhone" text;
+alter table public.certificates add column if not exists "activityId" text references public.activities(id) on delete set null;
 
 commit;
 

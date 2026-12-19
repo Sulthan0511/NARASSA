@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
-import { getDB, getPaymentAccounts } from "@/lib/db";
+import { getDB } from "@/lib/db";
 import { formatRupiah } from "@/lib/format";
 import { isPending } from "@/lib/payment";
 import AdminPanel from "@/components/AdminPanel";
@@ -19,7 +19,7 @@ export default async function AdminPage() {
   if (!user) redirect("/auth/login?next=/admin");
   if (user.role !== "admin") redirect("/");
 
-  const db = await getDB();
+  const db = await getDB({ fresh: true });
   const totalCollected = db.donations.reduce((s, d) => s + d.collected, 0);
   const userMap = new Map(db.users.map((u) => [u.id, u]));
 
@@ -114,8 +114,14 @@ export default async function AdminPage() {
             id: u.id,
             name: u.name,
             email: u.email,
+            phone: u.phone || "",
             role: u.role,
             volunteerId: u.volunteerId,
+            avatar: u.avatar || "",
+            gender: u.gender || "",
+            city: u.city || "",
+            bio: u.bio || "",
+            createdAt: u.createdAt,
           })),
           activities: db.activities.map((a) => ({
             id: a.id,
@@ -149,13 +155,13 @@ export default async function AdminPage() {
             const u = userMap.get(a.userId);
             return {
               id: a.id,
+              userId: a.userId,
               activityId: a.activityId,
               name: u?.name || "Relawan",
               volunteerId: u?.volunteerId || "-",
               checkInAt: a.checkInAt,
             };
           }),
-          paymentAccounts: getPaymentAccounts(db),
         }}
       />
     </div>

@@ -3,20 +3,9 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, Suspense } from "react";
 import { ArrowRight, RotateCcw, Search} from "lucide-react";
+import { DONATION_CATEGORIES } from "@/lib/constants";
 
-const CATS = [
-  "Semua",
-  "Mendesak",
-  "Medis & Kesehatan",
-  "Bencana Alam",
-  "Pendidikan",
-  "Panti & Yatim",
-  "Rumah Ibadah",
-  "Zakat & Wakaf",
-  "Menolong Hewan",
-  "Lingkungan",
-  "Sosial",
-];
+const CATS = ["Semua", ...DONATION_CATEGORIES];
 
 const SORTS = [
   ["", "Paling Sesuai"],

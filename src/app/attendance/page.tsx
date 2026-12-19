@@ -34,7 +34,10 @@ export default async function AttendancePage() {
         </p>
       </div>
 
-      <AttendanceTabs activities={db.activities.map((a) => ({ id: a.id, title: a.title }))} />
+      <AttendanceTabs
+        activities={db.activities.map((a) => ({ id: a.id, title: a.title }))}
+        currentUserId={user.id}
+      />
 
       <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
         <h2 className="font-bold text-sm text-slate-900 flex items-center gap-2">

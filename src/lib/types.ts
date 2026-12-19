@@ -8,6 +8,7 @@ export interface User {
   passwordHash: string;
   role: Role;
   avatar?: string;
+  gender?: string;
   city?: string;
   bio?: string;
   volunteerId: string;
@@ -104,6 +105,7 @@ export interface Application {
 export interface Certificate {
   id: string;
   userId: string;
+  activityId?: string;
   recipientName: string;
   activityTitle: string;
   organizer: string;

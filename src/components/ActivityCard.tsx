@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MapPin, Calendar } from "lucide-react";
-import type { Activity } from "@/lib/types";
+import type { Activity, Application } from "@/lib/types";
 import RegisterButton from "./RegisterButton";
 
 function shortDate(dateStr: string) {
@@ -13,9 +13,11 @@ function shortDate(dateStr: string) {
 export default function ActivityCard({
   item,
   variant = "list",
+  applicationStatus,
 }: {
   item: Activity;
   variant?: "list" | "home";
+  applicationStatus?: Application["status"];
 }) {
   const pct = Math.min(100, Math.round((item.registered / Math.max(1, item.quota)) * 100));
   const remaining = Math.max(0, item.quota - item.registered);
@@ -102,6 +104,7 @@ export default function ActivityCard({
               <RegisterButton
                 item={item}
                 label="Daftar"
+                applicationStatus={applicationStatus}
                 className="px-4 py-1.5 bg-gradient-to-r from-[#142818] to-[#1E7F3B] hover:opacity-95 text-white font-bold text-xs rounded-lg shadow-xs transition shrink-0 cursor-pointer"
               />
             )}

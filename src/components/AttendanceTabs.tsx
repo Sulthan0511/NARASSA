@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ScanLine, Camera, CameraOff, Keyboard, UserCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ScanLine, Camera, CameraOff, Keyboard, UserCheck, Users, RefreshCw } from "lucide-react";
 import { api, toast } from "@/lib/client";
 
 /**
@@ -14,14 +15,35 @@ import { api, toast } from "@/lib/client";
  */
 interface Props {
   activities: { id: string; title: string }[];
+  currentUserId: string;
 }
 
-export default function AttendanceTabs({ activities }: Props) {
+interface AttendeeItem {
+  id: string;
+  userId: string;
+  name: string;
+  volunteerId: string;
+  avatar?: string;
+  checkInAt: string;
+}
+
+interface ActivityAttendanceInfo {
+  id: string;
+  title: string;
+  date: string;
+  location: string;
+}
+
+export default function AttendanceTabs({ activities, currentUserId }: Props) {
+  const router = useRouter();
   const [mode, setMode] = useState<"camera" | "manual">("camera");
   const [activityId, setActivityId] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [camOn, setCamOn] = useState(false);
+  const [scannedActivity, setScannedActivity] = useState<ActivityAttendanceInfo | null>(null);
+  const [attendees, setAttendees] = useState<AttendeeItem[]>([]);
+  const [loadingAttendees, setLoadingAttendees] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const scannerRef = useRef<any>(null);
   const busyRef = useRef(false);
@@ -54,6 +76,33 @@ export default function AttendanceTabs({ activities }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
+  const fetchAttendees = async (actId: string, silent = false) => {
+    if (!silent) setLoadingAttendees(true);
+    try {
+      const res = await fetch(`/api/attendance?activityId=${encodeURIComponent(actId)}`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.activity) setScannedActivity(data.activity);
+        if (Array.isArray(data.attendees)) setAttendees(data.attendees);
+      }
+    } catch {
+      /* abaikan error jaringan sementara */
+    } finally {
+      if (!silent) setLoadingAttendees(false);
+    }
+  };
+
+  // Auto-refresh daftar hadir kegiatan yang baru discan setiap 5 detik
+  useEffect(() => {
+    if (!scannedActivity?.id) return;
+    const timer = setInterval(() => {
+      void fetchAttendees(scannedActivity.id, true);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [scannedActivity?.id]);
+
   const submit = async (actId: string, scanCode: string) => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -65,8 +114,14 @@ export default function AttendanceTabs({ activities }: Props) {
       toast(`Kehadiran tercatat untuk "${res.title}". Panitia menerima data Anda.`);
       setCode("");
       await stopCam();
+      await fetchAttendees(actId);
+      router.refresh();
     } catch (e: any) {
       toast(e.message, "error");
+      if (typeof e?.message === "string" && e.message.includes("sudah absen")) {
+        await stopCam();
+        await fetchAttendees(actId);
+      }
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -214,6 +269,91 @@ export default function AttendanceTabs({ activities }: Props) {
           >
             {busy ? "Memproses..." : "Absen Sekarang"}
           </button>
+        </div>
+      )}
+
+      {scannedActivity && (
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-brand shrink-0" />
+                  <span>Peserta Hadir ({attendees.length})</span>
+                </h2>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live
+                </span>
+              </div>
+              <p className="text-xs font-semibold text-brand-dark truncate mt-0.5">
+                {scannedActivity.title}
+              </p>
+              <p className="text-[11px] text-slate-400 truncate">
+                {scannedActivity.date} · {scannedActivity.location}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void fetchAttendees(scannedActivity.id)}
+              disabled={loadingAttendees}
+              className="self-start sm:self-auto px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingAttendees ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+          </div>
+
+          {attendees.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4 text-center">
+              Belum ada peserta lain yang tercatat hadir.
+            </p>
+          ) : (
+            <ul className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+              {attendees.map((a) => {
+                const isMe = a.userId === currentUserId;
+                return (
+                  <li
+                    key={a.id}
+                    className={`py-2.5 flex items-center justify-between gap-3 text-xs ${
+                      isMe ? "bg-emerald-50/50 -mx-2 px-2 rounded-lg" : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {a.avatar ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={a.avatar}
+                          alt={a.name}
+                          className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-brand-soft text-brand-dark font-bold text-[11px] flex items-center justify-center shrink-0">
+                          {a.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-800 truncate flex items-center gap-1.5">
+                          <span className="truncate">{a.name}</span>
+                          {isMe && (
+                            <span className="text-[9px] font-extrabold bg-brand text-white px-1.5 py-0.5 rounded shrink-0">
+                              Anda
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-[10px] text-slate-400 font-mono">{a.volunteerId}</p>
+                      </div>
+                    </div>
+                    <span className="text-[11px] text-slate-500 shrink-0">
+                      {new Date(a.checkInAt).toLocaleTimeString("id-ID", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       )}
 
