@@ -4,16 +4,18 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { X, ArrowLeft, AlertTriangle, Building2, CheckCircle2 } from "lucide-react";
 import { api, toast } from "@/lib/client";
-import type { Activity } from "@/lib/types";
+import type { Activity, Application } from "@/lib/types";
 
 export default function RegisterButton({
   item,
   className = "w-full py-3 bg-brand hover:bg-brand-dark text-white font-extrabold text-sm rounded-full transition shadow-sm",
   label = "Daftar Sekarang",
+  applicationStatus,
 }: {
   item: Activity;
   className?: string;
   label?: string;
+  applicationStatus?: Application["status"];
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -86,15 +88,36 @@ export default function RegisterButton({
   };
 
   const full = item.registered >= item.quota;
+  const isAccepted = applicationStatus === "Diterima";
+  const isPendingApp = applicationStatus === "Menunggu" || done;
+  const isRegistered = isAccepted || isPendingApp;
+  const buttonDisabled = full || checkingAuth || isRegistered;
+  const buttonText = checkingAuth
+    ? "Memeriksa Sesi..."
+    : isAccepted
+    ? "Terdaftar"
+    : isPendingApp
+    ? "Menunggu"
+    : full
+    ? "Kuota Penuh"
+    : label;
 
   return (
     <>
       <button
         onClick={handleRegisterClick}
-        disabled={full || checkingAuth}
-        className={`${className} ${full || checkingAuth ? "opacity-50 cursor-not-allowed" : ""}`}
+        disabled={buttonDisabled}
+        className={`${className} ${
+          isAccepted
+            ? "!bg-emerald-50 !bg-none !text-[#1E7F3B] border border-emerald-200 !cursor-default opacity-100"
+            : isPendingApp
+            ? "!bg-amber-50 !bg-none !text-amber-800 border border-amber-200 !cursor-default opacity-100"
+            : buttonDisabled
+            ? "opacity-50 cursor-not-allowed"
+            : ""
+        }`}
       >
-        {checkingAuth ? "Memeriksa Sesi..." : full ? "Kuota Penuh" : label}
+        {buttonText}
       </button>
 
       {open && (

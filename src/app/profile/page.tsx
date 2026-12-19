@@ -35,8 +35,7 @@ export default async function ProfilePage() {
           city: user.city || "",
           bio: user.bio || "",
           role: user.role,
-          avatar: user.avatar || "",
-          volunteerId: user.volunteerId,
+          avatar: user.avatar || ""
         }}
         stats={stats}
         txs={myTx.map((t) => ({

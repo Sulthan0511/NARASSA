@@ -61,7 +61,7 @@ function LoginInner() {
         <form onSubmit={submit} className="space-y-4 text-xs">
           <div>
             <label className="text-[11px] font-extrabold tracking-wider text-slate-600 uppercase block">
-              Email / No. HP
+              Email / Nomor WhatsApp
             </label>
             <div className="flex items-center border border-slate-200 rounded-xl mt-1.5 bg-white focus-within:ring-2 focus-within:ring-[#1E7F3B] focus-within:border-[#1E7F3B] transition">
               <Mail className="w-4 h-4 text-slate-400 ml-3 shrink-0" />

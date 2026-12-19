@@ -5,6 +5,7 @@
  *  (ubah/hapus: /api/admin/donations/[id])
  * ============================================================================
  */
+import { revalidatePath } from "next/cache";
 import { error, json, readBody } from "@/lib/api";
 import { mutate, uid } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
@@ -54,5 +55,8 @@ export async function POST(req: Request) {
     return d;
   });
 
+  revalidatePath("/");
+  revalidatePath("/donation");
+  revalidatePath("/admin");
   return json({ ok: true, donation: created });
 }

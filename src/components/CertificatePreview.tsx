@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { X, Award, Download } from "lucide-react";
+import { useEffect, useState } from "react";
+import { X, Award, Download, ShieldCheck, Loader2 } from "lucide-react";
 import { toast } from "@/lib/client";
 
 interface Cert {
@@ -16,138 +16,204 @@ interface Cert {
   verificationCode: string;
 }
 
-export function downloadCertificatePng(cert: Cert) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1600;
-  canvas.height = 1130;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+function getVerifyUrl(verificationCode: string) {
+  const origin =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : "https://narassa.id";
+  return `${origin}/certificates/verify?code=${encodeURIComponent(verificationCode)}`;
+}
+
+export async function downloadCertificatePdf(cert: Cert) {
+  const [{ jsPDF }, QRCode] = await Promise.all([
+    import("jspdf"),
+    import("qrcode").then((m) => m.default),
+  ]);
+
+  const verifyUrl = getVerifyUrl(cert.verificationCode);
+  const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
+    width: 320,
+    margin: 1,
+    color: { dark: "#142818", light: "#FFFFFF" },
+  });
+
+  // Landscape A4: 297mm x 210mm
+  const doc = new jsPDF({
+    orientation: "landscape",
+    unit: "mm",
+    format: "a4",
+  });
+
+  const w = 297;
+  const h = 210;
 
   // Background
-  ctx.fillStyle = "#FCFDFC";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  doc.setFillColor(252, 253, 252);
+  doc.rect(0, 0, w, h, "F");
 
   // Outer decorative border
-  ctx.strokeStyle = "#142818";
-  ctx.lineWidth = 18;
-  ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
+  doc.setDrawColor(20, 40, 24);
+  doc.setLineWidth(3);
+  doc.rect(8, 8, w - 16, h - 16);
 
-  ctx.strokeStyle = "#1E7F3B";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(66, 66, canvas.width - 132, canvas.height - 132);
+  // Inner border
+  doc.setDrawColor(30, 127, 59);
+  doc.setLineWidth(0.6);
+  doc.rect(12.5, 12.5, w - 25, h - 25);
 
   // Top green accent bar
-  const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  grad.addColorStop(0, "#142818");
-  grad.addColorStop(1, "#1E7F3B");
-  ctx.fillStyle = grad;
-  ctx.fillRect(66, 66, canvas.width - 132, 18);
-
-  ctx.textAlign = "center";
+  doc.setFillColor(20, 40, 24);
+  doc.rect(12.5, 12.5, w - 25, 3.5, "F");
 
   // Brand Title
-  ctx.fillStyle = "#142818";
-  ctx.font = "900 44px sans-serif";
-  ctx.fillText("NARASSA.id", canvas.width / 2, 180);
+  doc.setTextColor(20, 40, 24);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(22);
+  doc.text("NARASSA.id", w / 2, 33, { align: "center" });
 
-  ctx.fillStyle = "#64748B";
-  ctx.font = "700 22px sans-serif";
-  ctx.fillText("SERTIFIKAT KEIKUTSERTAAN RELAWAN", canvas.width / 2, 240);
+  doc.setTextColor(100, 116, 139);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.text("SERTIFIKAT KEIKUTSERTAAN RELAWAN", w / 2, 42, { align: "center" });
 
-  ctx.fillStyle = "#64748B";
-  ctx.font = "400 24px sans-serif";
-  ctx.fillText("Diberikan kepada:", canvas.width / 2, 330);
+  // Recipient
+  doc.setTextColor(100, 116, 139);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(11);
+  doc.text("Diberikan kepada:", w / 2, 58, { align: "center" });
 
-  // Recipient Name
-  ctx.fillStyle = "#111813";
-  ctx.font = "900 62px sans-serif";
-  ctx.fillText(cert.recipientName, canvas.width / 2, 415);
+  doc.setTextColor(17, 24, 19);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(28);
+  doc.text(cert.recipientName, w / 2, 72, { align: "center" });
 
   // Divider
-  ctx.strokeStyle = "#CBD5E1";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(320, 460);
-  ctx.lineTo(canvas.width - 320, 460);
-  ctx.stroke();
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.4);
+  doc.line(60, 79, w - 60, 79);
 
-  ctx.fillStyle = "#475569";
-  ctx.font = "italic 24px sans-serif";
-  ctx.fillText("atas keikutsertaan dan dedikasinya dalam kegiatan:", canvas.width / 2, 520);
+  doc.setTextColor(71, 85, 105);
+  doc.setFont("helvetica", "italic");
+  doc.setFontSize(11);
+  doc.text("atas keikutsertaan dan dedikasinya dalam kegiatan:", w / 2, 89, { align: "center" });
 
-  // Activity Title (wrap if long)
-  ctx.fillStyle = "#1E7F3B";
-  ctx.font = "800 36px sans-serif";
-  const words = `"${cert.activityTitle}"`.split(" ");
-  let line = "";
-  let y = 585;
-  for (const w of words) {
-    const test = line ? `${line} ${w}` : w;
-    if (ctx.measureText(test).width > 1180) {
-      ctx.fillText(line, canvas.width / 2, y);
-      line = w;
-      y += 48;
-    } else {
-      line = test;
-    }
-  }
-  if (line) ctx.fillText(line, canvas.width / 2, y);
+  // Activity Title (wrapped cleanly)
+  doc.setTextColor(30, 127, 59);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  const titleLines = doc.splitTextToSize(`"${cert.activityTitle}"`, 210);
+  doc.text(titleLines, w / 2, 99, { align: "center" });
+
+  const metaY = Math.min(126, 99 + titleLines.length * 7 + 10);
 
   // 3 Metadata Columns
-  const colY = 740;
   const cols = [
-    { label: "PERAN", value: cert.role, x: 400 },
-    { label: "JAM KONTRIBUSI", value: `${cert.hoursCount} Jam`, x: 800 },
-    { label: "TANGGAL TERBIT", value: cert.dateIssued, x: 1200 },
+    { label: "PERAN", value: cert.role, x: 75 },
+    { label: "JAM KONTRIBUSI", value: `${cert.hoursCount} Jam`, x: 148.5 },
+    { label: "TANGGAL TERBIT", value: cert.dateIssued, x: 222 },
   ];
   for (const c of cols) {
-    ctx.fillStyle = "#94A3B8";
-    ctx.font = "700 18px sans-serif";
-    ctx.fillText(c.label, c.x, colY);
-    ctx.fillStyle = "#1E293B";
-    ctx.font = "800 26px sans-serif";
-    ctx.fillText(c.value, c.x, colY + 38);
+    doc.setTextColor(148, 163, 184);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    doc.text(c.label, c.x, metaY, { align: "center" });
+
+    doc.setTextColor(30, 41, 59);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.text(c.value, c.x, metaY + 6.5, { align: "center" });
   }
 
-  ctx.fillStyle = "#64748B";
-  ctx.font = "600 22px sans-serif";
-  ctx.fillText(`Penyelenggara: ${cert.organizer}`, canvas.width / 2, 865);
+  // Organizer
+  doc.setTextColor(100, 116, 139);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.text(`Penyelenggara: ${cert.organizer}`, w / 2, metaY + 18, { align: "center" });
 
-  // Bottom Footer Line
-  ctx.strokeStyle = "#E2E8F0";
-  ctx.beginPath();
-  ctx.moveTo(140, 930);
-  ctx.lineTo(canvas.width - 140, 930);
-  ctx.stroke();
+  // Footer Divider
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.4);
+  doc.line(24, 155, w - 24, 155);
 
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#94A3B8";
-  ctx.font = "700 16px sans-serif";
-  ctx.fillText("ID SERTIFIKAT", 140, 975);
-  ctx.fillStyle = "#334155";
-  ctx.font = "700 22px monospace";
-  ctx.fillText(cert.id, 140, 1008);
+  // Footer Left: Certificate ID & Verification Code
+  doc.setTextColor(148, 163, 184);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.text("ID SERTIFIKAT", 24, 166);
+  doc.setTextColor(51, 65, 85);
+  doc.setFont("courier", "bold");
+  doc.setFontSize(10.5);
+  doc.text(cert.id, 24, 172);
 
-  ctx.textAlign = "right";
-  ctx.fillStyle = "#94A3B8";
-  ctx.font = "700 16px sans-serif";
-  ctx.fillText("KODE VERIFIKASI", canvas.width - 140, 975);
-  ctx.fillStyle = "#1E7F3B";
-  ctx.font = "700 22px monospace";
-  ctx.fillText(cert.verificationCode, canvas.width - 140, 1008);
+  doc.setTextColor(148, 163, 184);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.text("KODE VERIFIKASI RESMI", 24, 182);
+  doc.setTextColor(30, 127, 59);
+  doc.setFont("courier", "bold");
+  doc.setFontSize(10.5);
+  doc.text(cert.verificationCode, 24, 188);
 
-  const url = canvas.toDataURL("image/png");
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `Sertifikat-NARASSA-${cert.id}.png`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  toast("Sertifikat berhasil diunduh.");
+  // Footer Right: Dedicated QR Code Space for Official Verification
+  const qrBoxX = w - 60;
+  const qrBoxY = 159;
+  const qrBoxW = 36;
+  const qrBoxH = 34;
+
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.4);
+  doc.roundedRect(qrBoxX, qrBoxY, qrBoxW, qrBoxH, 2, 2, "FD");
+
+  doc.addImage(qrDataUrl, "PNG", qrBoxX + 6, qrBoxY + 2.5, 24, 24);
+
+  doc.setTextColor(20, 40, 24);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(6.5);
+  doc.text("SCAN VERIFIKASI RESMI", qrBoxX + qrBoxW / 2, qrBoxY + 30.5, { align: "center" });
+
+  doc.save(`Sertifikat-NARASSA-${cert.id}.pdf`);
+  toast("Sertifikat PDF berhasil diunduh.");
 }
 
 export default function CertificatePreview({ cert }: { cert: Cert }) {
   const [open, setOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState("");
+
+  useEffect(() => {
+    if (!open || qrDataUrl) return;
+    let active = true;
+    (async () => {
+      try {
+        const QRCode = (await import("qrcode")).default;
+        const url = await QRCode.toDataURL(getVerifyUrl(cert.verificationCode), {
+          width: 220,
+          margin: 1,
+          color: { dark: "#142818", light: "#FFFFFF" },
+        });
+        if (active) setQrDataUrl(url);
+      } catch {
+        /* abaikan */
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [open, qrDataUrl, cert.verificationCode]);
+
+  const handleDownload = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      await downloadCertificatePdf(cert);
+    } catch {
+      toast("Gagal membuat PDF sertifikat.", "error");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <>
       <button
@@ -159,21 +225,34 @@ export default function CertificatePreview({ cert }: { cert: Cert }) {
       </button>
       <button
         type="button"
-        onClick={() => downloadCertificatePng(cert)}
-        className="w-1/2 py-2.5 bg-gradient-to-r from-[#142818] to-[#1E7F3B] hover:opacity-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
+        disabled={downloading}
+        onClick={handleDownload}
+        className="w-1/2 py-2.5 bg-gradient-to-r from-[#142818] to-[#1E7F3B] hover:opacity-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60"
       >
-        <Download className="w-3.5 h-3.5" /> Unduh
+        {downloading ? (
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        ) : (
+          <Download className="w-3.5 h-3.5" />
+        )}
+        {downloading ? "Menyiapkan..." : "Unduh PDF"}
       </button>
+
       {open && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-3 space-y-3 shadow-2xl">
-            <div className="flex justify-end gap-2 px-1">
+        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-3 sm:p-4 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div className="flex justify-end items-center gap-2 px-1">
               <button
                 type="button"
-                onClick={() => downloadCertificatePng(cert)}
-                className="text-xs font-bold bg-gradient-to-r from-[#142818] to-[#1E7F3B] text-white px-4 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                disabled={downloading}
+                onClick={handleDownload}
+                className="text-xs font-bold bg-gradient-to-r from-[#142818] to-[#1E7F3B] text-white px-4 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
-                <Download className="w-3.5 h-3.5" /> Unduh Sertifikat
+                {downloading ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                Unduh PDF
               </button>
               <button
                 type="button"
@@ -186,7 +265,7 @@ export default function CertificatePreview({ cert }: { cert: Cert }) {
             </div>
 
             {/* SERTIFIKAT */}
-            <div className="border-4 border-[#1E7F3B]/30 rounded-xl p-6 sm:p-8 text-center space-y-4 bg-[#FCFDFC]">
+            <div className="border-4 border-[#1E7F3B]/30 rounded-xl p-5 sm:p-8 text-center space-y-4 bg-[#FCFDFC]">
               <div className="flex items-center justify-center gap-2">
                 <div className="w-8 h-8 bg-[#142818] rounded-lg flex items-center justify-center">
                   <Award className="w-4 h-4 text-white" />
@@ -195,14 +274,16 @@ export default function CertificatePreview({ cert }: { cert: Cert }) {
                   NARASSA<span className="text-[#1E7F3B]">.id</span>
                 </span>
               </div>
-              <p className="text-[10px] font-bold tracking-[0.3em] text-slate-400 uppercase">
+              <p className="text-[10px] font-bold tracking-[0.25em] sm:tracking-[0.3em] text-slate-400 uppercase">
                 Sertifikat Keikutsertaan
               </p>
               <p className="text-xs text-slate-500">Diberikan kepada:</p>
-              <p className="text-xl font-black text-slate-900">{cert.recipientName}</p>
+              <p className="text-lg sm:text-xl font-black text-slate-900">{cert.recipientName}</p>
               <div className="h-px bg-slate-200" />
               <p className="text-xs text-slate-600 italic">atas keikutsertaan dalam kegiatan:</p>
-              <p className="text-sm font-bold text-[#1E7F3B] leading-snug">"{cert.activityTitle}"</p>
+              <p className="text-sm font-bold text-[#1E7F3B] leading-snug">
+                &ldquo;{cert.activityTitle}&rdquo;
+              </p>
               <div className="grid grid-cols-3 gap-2 text-[10px] pt-2">
                 <div>
                   <p className="text-slate-400 uppercase font-bold">Peran</p>
@@ -218,16 +299,37 @@ export default function CertificatePreview({ cert }: { cert: Cert }) {
                 </div>
               </div>
               <p className="text-[10px] text-slate-400">Penyelenggara: {cert.organizer}</p>
-              <div className="flex justify-between items-end pt-3 border-t border-slate-200">
-                <div className="text-left">
-                  <p className="text-[9px] text-slate-400 uppercase font-bold">ID Sertifikat</p>
-                  <p className="text-[10px] font-mono text-slate-600">{cert.id}</p>
+
+              {/* Footer dengan Space QR Code Resmi */}
+              <div className="flex flex-col sm:flex-row justify-between items-center sm:items-end gap-4 pt-4 border-t border-slate-200">
+                <div className="text-center sm:text-left space-y-2">
+                  <div>
+                    <p className="text-[9px] text-slate-400 uppercase font-bold">ID Sertifikat</p>
+                    <p className="text-[10px] font-mono text-slate-600">{cert.id}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] text-slate-400 uppercase font-bold">Kode Verifikasi</p>
+                    <p className="text-[10px] font-mono text-[#1E7F3B] font-bold">
+                      {cert.verificationCode}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-[9px] text-slate-400 uppercase font-bold">Kode Verifikasi</p>
-                  <p className="text-[10px] font-mono text-[#1E7F3B] font-bold">
-                    {cert.verificationCode}
-                  </p>
+
+                {/* Space QR Code Sertifikat */}
+                <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-col items-center gap-1 shadow-2xs shrink-0">
+                  {qrDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={qrDataUrl}
+                      alt={`QR Verifikasi ${cert.verificationCode}`}
+                      className="w-20 h-20 object-contain"
+                    />
+                  ) : (
+                    <div className="w-20 h-20 bg-slate-100 rounded animate-pulse" />
+                  )}
+                  <span className="text-[8px] font-extrabold text-[#142818] uppercase tracking-wider flex items-center gap-0.5">
+                    <ShieldCheck className="w-2.5 h-2.5 text-[#1E7F3B]" /> Verifikasi Resmi
+                  </span>
                 </div>
               </div>
             </div>

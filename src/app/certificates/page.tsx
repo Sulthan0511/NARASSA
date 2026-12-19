@@ -79,8 +79,8 @@ export default async function CertificatesPage() {
           <ShieldCheck className="w-4 h-4 text-brand" /> Verifikasi Sertifikat Publik
         </p>
         <p>
-          Sertifikat NARASSA dapat diverifikasi melalui kode unik pada sertifikat. Hubungi
-          halo@narassa.id dengan menyertakan kode verifikasi untuk pemeriksaan manual.
+          Setiap sertifikat PDF NARASSA dilengkapi QR Code dan kode verifikasi unik. Pindai QR Code
+          pada dokumen untuk memverifikasi keaslian kegiatan dan sertifikat secara langsung.
         </p>
       </div>
     </div>

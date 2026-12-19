@@ -10,6 +10,7 @@
  *                                           halaman /certificates milik user)
  * ============================================================================
  */
+import { revalidatePath } from "next/cache";
 import { error, json } from "@/lib/api";
 import { mutate } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
@@ -26,5 +27,7 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   });
 
   if (!ok) return error("Sertifikat tidak ditemukan.", 404);
+  revalidatePath("/certificates");
+  revalidatePath("/admin");
   return json({ ok: true });
 }

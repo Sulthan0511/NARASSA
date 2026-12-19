@@ -238,19 +238,16 @@ export async function mutate<T>(fn: (db: DB) => T): Promise<T> {
     const client = getSupabaseClient();
     if (client) {
       for (const table of changed) {
-        try {
-          const { error } = await client.rpc("sync_collection", {
-            p_table: table,
-            p_rows: after[table] as unknown[],
-          });
-          if (error) {
-            console.warn(
-              `[DB] Gagal sync tabel "${table}" ke Supabase: ${error.message}. Data tersimpan di lokal.`
-            );
-          }
-        } catch (e: any) {
-          console.warn(
-            `[DB] Koneksi Supabase terputus saat sync "${table}" (${e?.message || "network error"}). Data tersimpan di lokal.`
+        const { error } = await client.rpc("sync_collection", {
+          p_table: table,
+          p_rows: after[table] as unknown[],
+        });
+        if (error) {
+          console.error(
+            `[DB] Gagal sync tabel "${table}" ke Supabase: ${error.message}`
+          );
+          throw new Error(
+            `Gagal menyimpan perubahan ke database (${table}): ${error.message}`
           );
         }
       }

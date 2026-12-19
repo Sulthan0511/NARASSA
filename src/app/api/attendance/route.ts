@@ -64,9 +64,43 @@ export async function POST(req: Request) {
   return json(result);
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const user = await getSessionUser();
   if (!user) return error("Silakan login.", 401);
   const db = await getDB();
+
+  const { searchParams } = new URL(req.url);
+  const activityId = (searchParams.get("activityId") || "").trim();
+
+  if (activityId) {
+    const act = db.activities.find((a) => a.id === activityId);
+    if (!act) return error("Kegiatan tidak ditemukan.", 404);
+    const userMap = new Map(db.users.map((u) => [u.id, u]));
+    const attendees = db.attendance
+      .filter((a) => a.activityId === activityId)
+      .sort((a, b) => new Date(b.checkInAt).getTime() - new Date(a.checkInAt).getTime())
+      .map((a) => {
+        const u = userMap.get(a.userId);
+        return {
+          id: a.id,
+          userId: a.userId,
+          name: u?.name || "Relawan",
+          volunteerId: u?.volunteerId || "-",
+          avatar: u?.avatar || "",
+          checkInAt: a.checkInAt,
+        };
+      });
+    return json({
+      activity: {
+        id: act.id,
+        title: act.title,
+        date: act.date,
+        location: act.location,
+      },
+      total: attendees.length,
+      attendees,
+    });
+  }
+
   return json({ items: db.attendance.filter((a) => a.userId === user.id) });
 }

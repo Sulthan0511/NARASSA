@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getDB } from "@/lib/db";
+import { getSessionUser } from "@/lib/auth";
 import { daysLeft } from "@/lib/format";
 import RegisterButton from "@/components/RegisterButton";
 import ActivityTabs from "@/components/ActivityTabs";
@@ -10,9 +11,12 @@ export const revalidate = 15;
 
 export default async function ActivityDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const db = await getDB();
+  const [db, user] = await Promise.all([getDB(), getSessionUser()]);
   const item = db.activities.find((a) => a.id === id);
   if (!item) notFound();
+  const myApp = user
+    ? db.applications.find((a) => a.activityId === item.id && a.userId === user.id)
+    : undefined;
 
   const related = db.activities.filter((a) => a.id !== item.id).slice(0, 3);
   const sisaHari = daysLeft(item.deadline);
@@ -147,6 +151,7 @@ export default async function ActivityDetail({ params }: { params: Promise<{ id:
           <RegisterButton
             item={item}
             label="Daftar Sekarang"
+            applicationStatus={myApp?.status}
             className="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-[#142818] to-[#1E7F3B] hover:opacity-95 text-white font-black text-sm rounded-full shadow-md transition cursor-pointer"
           />
         </div>

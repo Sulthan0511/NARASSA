@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   FileText,
@@ -14,20 +14,24 @@ import {
   Pencil,
   Trash2,
   CircleDollarSign,
-  Settings,
   QrCode,
   Copy,
-  BarChart3,
   ShieldCheck,
   Eye,
   ZoomIn,
   CheckCircle2,
+  RefreshCw,
+  MapPin,
+  Phone,
+  Mail,
+  HeartHandshake,
+  Clock,
 } from "lucide-react";
-import { uploadActivityImage } from "@/lib/activity-upload";
+import { uploadActivityImage, uploadImageFile } from "@/lib/activity-upload";
+import { ACTIVITY_CATEGORIES, DONATION_CATEGORIES } from "@/lib/constants";
 import { formatRupiah, formatDateId } from "@/lib/format";
 import { api, toast } from "@/lib/client";
 import { isPending } from "@/lib/payment";
-import type { PaymentAccount } from "@/lib/types";
 import AdminDonationDashboard from "./AdminDonationDashboard";
 
 /** Data kegiatan yang dikirim dari halaman /admin (src/app/admin/page.tsx). */
@@ -71,12 +75,12 @@ interface Initial {
   donations: DonationRow[];
   attendance: {
     id: string;
+    userId?: string;
     activityId: string | null;
     name: string;
     volunteerId: string;
     checkInAt: string;
   }[];
-  paymentAccounts: PaymentAccount[];
 }
 
 const TABS = [
@@ -87,7 +91,6 @@ const TABS = [
   { key: "certificates", label: "Terbitkan Sertifikat", icon: Award },
   { key: "txs", label: "Riwayat Transaksi", icon: Wallet },
   { key: "users", label: "Pengguna", icon: Users },
-  { key: "settings", label: "Pengaturan QRIS", icon: QrCode },
 ];
 
 const statusChip = (s: string) =>
@@ -115,9 +118,15 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
     urgent: false,
     verified: true,
   });
-  const [accounts, setAccounts] = useState<PaymentAccount[]>(initial.paymentAccounts);
   const [showQr, setShowQr] = useState<ActivityRow | null>(null);
   const [qrImg, setQrImg] = useState("");
+  const [liveAttendees, setLiveAttendees] = useState<
+    { id: string; userId: string; name: string; volunteerId: string; avatar?: string; checkInAt: string }[] | null
+  >(null);
+  const [loadingAttendees, setLoadingAttendees] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [userProfileTab, setUserProfileTab] = useState<"activities" | "donations">("activities");
+  const [showParticipantsAct, setShowParticipantsAct] = useState<ActivityRow | null>(null);
   const [certForm, setCertForm] = useState({ userId: "", activityTitle: "", role: "", hoursCount: 8 });
   const [newAct, setNewAct] = useState({
     title: "",
@@ -131,6 +140,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
     image: "",
   });
   const [activityPhoto, setActivityPhoto] = useState<File | null>(null);
+  const [donationPhoto, setDonationPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
 
@@ -206,6 +216,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
       urgent: false,
       verified: true,
     });
+    setDonationPhoto(null);
     setShowDon(true);
   };
 
@@ -222,6 +233,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
       urgent: d.urgent,
       verified: d.verified,
     });
+    setDonationPhoto(null);
     setShowDon(true);
   };
 
@@ -250,8 +262,42 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
   };
 
   const openQr = (a: ActivityRow) => {
+    setLiveAttendees(null);
     setShowQr(a);
     makeQr(a);
+  };
+
+  const fetchActivityAttendees = async (actId: string, silent = false) => {
+    if (!silent) setLoadingAttendees(true);
+    try {
+      const res = await fetch(`/api/attendance?activityId=${encodeURIComponent(actId)}`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.attendees)) {
+          setLiveAttendees(data.attendees);
+        }
+      }
+    } catch {
+      /* abaikan error polling sementara */
+    } finally {
+      if (!silent) setLoadingAttendees(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!showQr) return;
+    void fetchActivityAttendees(showQr.id);
+    const timer = setInterval(() => {
+      void fetchActivityAttendees(showQr.id, true);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [showQr?.id]);
+
+  const openUserProfile = (userId: string) => {
+    setUserProfileTab("activities");
+    setSelectedUserId(userId);
   };
 
   const genAbsenCode = (regenerate = false) => {
@@ -276,18 +322,6 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
     } catch {
       toast("Gagal menyalin kode.", "error");
     }
-  };
-
-  const saveAccounts = () => {
-    const qrisAccount = accounts.find((a) => a.method === "QRIS") || {
-      method: "QRIS",
-      number: "9182000123456789",
-      owner: "PT NARASSA INDONESIA",
-    };
-    run(
-      () => api("/api/admin/settings", { body: { key: "payment_accounts", value: [qrisAccount] } }),
-      "Pengaturan QRIS resmi tersimpan."
-    );
   };
 
   const removeCertificate = (c: any) => {
@@ -383,11 +417,19 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {initial.applications.map((c) => (
+                {initial.applications
+                  .filter((c) => c.status === "Menunggu")
+                  .map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50">
                     <td className="py-3 px-4 font-bold text-slate-900">
-                      {c.name}
-                      <span className="block text-[10px] text-slate-400 font-normal">{c.email}</span>
+                      <button
+                        type="button"
+                        onClick={() => openUserProfile(c.userId)}
+                        className="text-left hover:text-[#1E7F3B] transition cursor-pointer group"
+                      >
+                        <span className="group-hover:underline">{c.name}</span>
+                        <span className="block text-[10px] text-slate-400 font-normal">{c.email}</span>
+                      </button>
                     </td>
                     <td className="py-3 px-4 max-w-[220px]">{c.activityTitle}</td>
                     <td className="py-3 px-4 text-slate-500">{c.appliedDate}</td>
@@ -397,7 +439,15 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                       </span>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="flex gap-1">
+                      <div className="flex flex-wrap gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openUserProfile(c.userId)}
+                          className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded text-[10px] flex items-center gap-1 cursor-pointer"
+                          title="Lihat profil & riwayat user"
+                        >
+                          <Eye className="w-3 h-3" /> Profil
+                        </button>
                         <button
                           disabled={busy}
                           onClick={() =>
@@ -426,10 +476,10 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                     </td>
                   </tr>
                 ))}
-                {initial.applications.length === 0 && (
+                {initial.applications.filter((c) => c.status === "Menunggu").length === 0 && (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-slate-400">
-                      Belum ada pendaftar.
+                      Tidak ada kandidat yang menunggu verifikasi.
                     </td>
                   </tr>
                 )}
@@ -480,8 +530,16 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                       {a.deadline}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="font-bold text-slate-800">{a.registered}</span>
-                      <span className="text-slate-400">/{a.quota}</span>
+                      <button
+                        type="button"
+                        onClick={() => setShowParticipantsAct(a)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-emerald-50 hover:text-[#1E7F3B] transition cursor-pointer"
+                        title="Lihat daftar peserta terdaftar"
+                      >
+                        <Users className="w-3 h-3" />
+                        <span className="font-bold text-slate-800">{a.registered}</span>
+                        <span className="text-slate-400">/{a.quota}</span>
+                      </button>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex justify-end gap-1.5">
@@ -892,12 +950,19 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                   <th className="py-3 px-4">Email</th>
                   <th className="py-3 px-4">Volunteer ID</th>
                   <th className="py-3 px-4">Role</th>
+                  <th className="py-3 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {initial.users.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50">
-                    <td className="py-3 px-4 font-bold text-slate-900">{u.name}</td>
+                  <tr
+                    key={u.id}
+                    onClick={() => openUserProfile(u.id)}
+                    className="hover:bg-emerald-50/40 cursor-pointer transition"
+                  >
+                    <td className="py-3 px-4 font-bold text-slate-900">
+                      <span className="hover:text-[#1E7F3B] hover:underline">{u.name}</span>
+                    </td>
                     <td className="py-3 px-4 text-slate-500">{u.email}</td>
                     <td className="py-3 px-4 font-mono text-[11px] text-slate-500">{u.volunteerId}</td>
                     <td className="py-3 px-4">
@@ -909,93 +974,22 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                         {u.role.toUpperCase()}
                       </span>
                     </td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openUserProfile(u.id);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-[11px] transition cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> Lihat Profil
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
-      )}
-
-      {/* PENGATURAN - rekening tujuan transfer donasi (diedit admin) */}
-      {tab === "settings" && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <div>
-            <h3 className="font-extrabold text-xs text-slate-900">Rekening / E-wallet Tujuan Transfer Donasi</h3>
-            <p className="text-[11px] text-slate-500 mt-1">
-              Daftar nomor di bawah ini tampil pada modal donasi member (setelah mereka memilih
-              metode). Ubah sesuai rekening asli lalu tekan Simpan.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            {accounts.map((a, i) => (
-              <div key={i} className="grid sm:grid-cols-12 gap-2 items-end border border-slate-100 rounded-lg p-3">
-                <div className="sm:col-span-3">
-                  <label className="font-bold text-slate-700">Metode</label>
-                  <input
-                    value={a.method}
-                    onChange={(e) =>
-                      setAccounts(accounts.map((x, j) => (j === i ? { ...x, method: e.target.value } : x)))
-                    }
-                    className={field}
-                    placeholder="BCA"
-                  />
-                </div>
-                <div className="sm:col-span-4">
-                  <label className="font-bold text-slate-700">Nomor</label>
-                  <input
-                    value={a.number}
-                    onChange={(e) =>
-                      setAccounts(accounts.map((x, j) => (j === i ? { ...x, number: e.target.value } : x)))
-                    }
-                    className={field}
-                    placeholder="1234567890"
-                  />
-                </div>
-                <div className="sm:col-span-4">
-                  <label className="font-bold text-slate-700">Atas Nama</label>
-                  <input
-                    value={a.owner}
-                    onChange={(e) =>
-                      setAccounts(accounts.map((x, j) => (j === i ? { ...x, owner: e.target.value } : x)))
-                    }
-                    className={field}
-                    placeholder="PT NARASSA INDONESIA"
-                  />
-                </div>
-                <div className="sm:col-span-1 flex sm:justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setAccounts(accounts.filter((_, j) => j !== i))}
-                    className="p-2 rounded-md text-red-500 border border-red-100 bg-red-50 hover:bg-red-100"
-                    title="Hapus metode"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-            {accounts.length === 0 && (
-              <p className="text-xs text-slate-400">Belum ada rekening. Tambahkan minimal satu.</p>
-            )}
-          </div>
-
-          <div className="flex flex-wrap gap-2 border-t pt-3">
-            <button
-              type="button"
-              onClick={() => setAccounts([...accounts, { method: "", number: "", owner: "" }])}
-              className="px-3.5 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-lg text-xs font-bold flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" /> Tambah Metode
-            </button>
-            <button
-              type="button"
-              onClick={saveAccounts}
-              className="px-4 py-2.5 bg-brand hover:bg-brand-dark text-white rounded-lg text-xs font-bold"
-            >
-              Simpan Pengaturan
-            </button>
           </div>
         </div>
       )}
@@ -1057,37 +1051,55 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
               </>
             )}
 
-            <div className="border-t pt-3 space-y-2">
-              <h4 className="font-extrabold text-xs text-slate-900">
-                Kehadiran Peserta ({initial.attendance.filter((x) => x.activityId === showQr.id).length})
-              </h4>
-              {initial.attendance.filter((x) => x.activityId === showQr.id).length === 0 ? (
-                <p className="text-[11px] text-slate-400 text-center py-3">
-                  Belum ada peserta yang melakukan scan QR.
-                </p>
-              ) : (
-                <ul className="divide-y divide-slate-100 max-h-56 overflow-y-auto">
-                  {initial.attendance
-                    .filter((x) => x.activityId === showQr.id)
-                    .map((x) => (
-                      <li key={x.id} className="py-2 flex justify-between items-center gap-3 text-xs">
-                        <div className="min-w-0">
-                          <p className="font-bold text-slate-800 truncate">{x.name}</p>
-                          <p className="text-[10px] text-slate-400 font-mono">{x.volunteerId}</p>
-                        </div>
-                        <span className="text-[11px] text-slate-500 shrink-0">
-                          {new Date(x.checkInAt).toLocaleString("id-ID", {
-                            day: "2-digit",
-                            month: "short",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      </li>
-                    ))}
-                </ul>
-              )}
-            </div>
+            {(() => {
+              const displayedAttendees =
+                liveAttendees ?? initial.attendance.filter((x) => x.activityId === showQr.id);
+              return (
+                <div className="border-t pt-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-extrabold text-xs text-slate-900 flex items-center gap-2">
+                      <span>Kehadiran Peserta ({displayedAttendees.length})</span>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live
+                      </span>
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => void fetchActivityAttendees(showQr.id)}
+                      disabled={loadingAttendees}
+                      className="text-[11px] font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition cursor-pointer disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${loadingAttendees ? "animate-spin" : ""}`} />
+                      Refresh
+                    </button>
+                  </div>
+                  {displayedAttendees.length === 0 ? (
+                    <p className="text-[11px] text-slate-400 text-center py-3">
+                      Belum ada peserta yang melakukan scan QR.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-slate-100 max-h-56 overflow-y-auto">
+                      {displayedAttendees.map((x) => (
+                        <li key={x.id} className="py-2 flex justify-between items-center gap-3 text-xs">
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-800 truncate">{x.name}</p>
+                            <p className="text-[10px] text-slate-400 font-mono">{x.volunteerId}</p>
+                          </div>
+                          <span className="text-[11px] text-slate-500 shrink-0">
+                            {new Date(x.checkInAt).toLocaleString("id-ID", {
+                              day: "2-digit",
+                              month: "short",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -1146,7 +1158,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                   onChange={(e) => setNewAct({ ...newAct, category: e.target.value })}
                   className={field}
                 >
-                  {["Pendidikan", "Lingkungan", "Bencana", "Anak", "Lansia", "Sosial"].map((c) => (
+                  {ACTIVITY_CATEGORIES.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>
@@ -1258,15 +1270,28 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
       {showDon && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              run(
-                () =>
-                  editDonId
-                    ? api(`/api/admin/donations/${editDonId}`, { method: "PATCH", body: newDon })
-                    : api("/api/admin/donations", { body: newDon }),
-                editDonId ? "Program donasi diperbarui." : "Program donasi baru diterbitkan!"
-              ).then(() => setShowDon(false));
+              setBusy(true);
+              try {
+                const image = donationPhoto
+                  ? await uploadImageFile(donationPhoto, "donations")
+                  : newDon.image;
+                const body = { ...newDon, image };
+                if (editDonId) {
+                  await api(`/api/admin/donations/${editDonId}`, { method: "PATCH", body });
+                } else {
+                  await api("/api/admin/donations", { body });
+                }
+                toast(editDonId ? "Program donasi diperbarui." : "Program donasi baru diterbitkan!");
+                setShowDon(false);
+                setDonationPhoto(null);
+                router.refresh();
+              } catch (err: any) {
+                toast(err.message || "Gagal menyimpan program donasi.", "error");
+              } finally {
+                setBusy(false);
+              }
             }}
             className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 text-xs max-h-[90vh] overflow-y-auto"
           >
@@ -1298,7 +1323,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                   onChange={(e) => setNewDon({ ...newDon, category: e.target.value })}
                   className={field}
                 >
-                  {["Medis & Kesehatan", "Bencana Alam", "Pendidikan", "Panti & Yatim", "Rumah Ibadah", "Zakat & Wakaf", "Menolong Hewan", "Lingkungan", "Sosial"].map((c) => (
+                  {DONATION_CATEGORIES.filter((c) => c !== "Mendesak").map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>
@@ -1347,13 +1372,28 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
             </div>
 
             <div>
-              <label className="font-bold text-slate-700">URL Gambar (opsional)</label>
+              <label className="font-bold text-slate-700">Foto Program Donasi (opsional)</label>
               <input
-                value={newDon.image}
-                onChange={(e) => setNewDon({ ...newDon, image: e.target.value })}
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] || null;
+                  if (file && !file.type.startsWith("image/")) {
+                    toast("File yang dipilih harus berupa gambar.", "error");
+                    e.target.value = "";
+                    return;
+                  }
+                  setDonationPhoto(file);
+                }}
                 className={field}
-                placeholder="https://..."
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                {donationPhoto
+                  ? `Dipilih: ${donationPhoto.name}`
+                  : newDon.image
+                  ? "Foto saat ini tetap digunakan jika tidak memilih file baru."
+                  : "Unggah file gambar (JPG/PNG/WebP). Jika kosong, foto bawaan digunakan."}
+              </p>
             </div>
 
             <div className="flex flex-wrap gap-4 pt-1">
@@ -1502,6 +1542,297 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
           </div>
         </div>
       )}
+      {/* MODAL PESERTA KEGIATAN */}
+      {showParticipantsAct && (() => {
+        const participants = initial.applications.filter(
+          (a) => a.activityId === showParticipantsAct.id && a.status === "Diterima"
+        );
+        return (
+          <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-3 sm:p-4">
+            <div className="bg-white rounded-2xl max-w-xl w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+              <div className="flex justify-between items-start gap-3 border-b pb-3">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <Users className="w-4 h-4 text-[#1E7F3B] shrink-0" />
+                    Peserta Terdaftar ({participants.length})
+                  </h3>
+                  <p className="text-xs text-slate-500 truncate mt-0.5">{showParticipantsAct.title}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowParticipantsAct(null)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                  aria-label="Tutup"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              {participants.length === 0 ? (
+                <p className="text-xs text-slate-400 text-center py-6">
+                  Belum ada peserta yang diterima untuk kegiatan ini.
+                </p>
+              ) : (
+                <ul className="divide-y divide-slate-100 max-h-[60vh] overflow-y-auto">
+                  {participants.map((p) => (
+                    <li
+                      key={p.id}
+                      onClick={() => openUserProfile(p.userId)}
+                      className="py-2.5 px-2 flex items-center justify-between gap-3 hover:bg-emerald-50/50 rounded-lg cursor-pointer transition"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-xs text-slate-900 truncate">{p.name}</p>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {p.email} {p.phone ? `· ${p.phone}` : ""}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 text-slate-700 font-bold rounded-lg text-[10px] shrink-0">
+                        <Eye className="w-3 h-3" /> Profil
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* MODAL PROFIL USER (RIWAYAT KEGIATAN & DONASI) */}
+      {selectedUserId && (() => {
+        const u = initial.users.find((x) => x.id === selectedUserId);
+        if (!u) return null;
+        const userApps = initial.applications.filter((a) => a.userId === u.id);
+        const userAttendance = initial.attendance.filter((a) => a.userId === u.id);
+        const userCerts = initial.certificates.filter((c) => c.userId === u.id);
+        const userTxs = initial.txs.filter((t) => t.userId === u.id);
+        const donationMap = new Map(initial.donations.map((d) => [d.id, d.title]));
+        const confirmedTotal = userTxs
+          .filter((t) => !t.status || t.status === "Dikonfirmasi")
+          .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+        return (
+          <div className="fixed inset-0 z-[60] bg-slate-950/70 flex items-center justify-center p-3 sm:p-4">
+            <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+              {/* Header */}
+              <div className="bg-gradient-to-r from-[#142818] via-[#1B3420] to-[#1E7F3B] p-5 text-white flex items-start justify-between gap-4 rounded-t-2xl">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  {u.avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={u.avatar}
+                      alt={u.name}
+                      className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-white/30 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-lg font-black shrink-0">
+                      {String(u.name || "U").slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-black text-base sm:text-lg truncate">{u.name}</h3>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 uppercase">
+                        {u.role}
+                      </span>
+                    </div>
+                    <p className="text-xs font-mono text-white/80 mt-0.5">{u.volunteerId}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedUserId(null)}
+                  className="p-1 text-white/80 hover:text-white cursor-pointer shrink-0"
+                  aria-label="Tutup"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-4 sm:p-5 space-y-5">
+                {/* Info Kontak & Profil */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-slate-50 border border-slate-200/80 rounded-xl p-3.5">
+                  <div className="flex items-center gap-2 text-slate-700 min-w-0">
+                    <Mail className="w-3.5 h-3.5 text-[#1E7F3B] shrink-0" />
+                    <span className="truncate">{u.email}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-slate-700">
+                    <Phone className="w-3.5 h-3.5 text-[#1E7F3B] shrink-0" />
+                    <span>{u.phone || "-"}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-slate-700">
+                    <MapPin className="w-3.5 h-3.5 text-[#1E7F3B] shrink-0" />
+                    <span>
+                      {u.city || "Kota belum diisi"}
+                      {u.gender ? ` · ${u.gender}` : ""}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-slate-700">
+                    <Clock className="w-3.5 h-3.5 text-[#1E7F3B] shrink-0" />
+                    <span>Bergabung: {u.createdAt ? formatDateId(u.createdAt) : "-"}</span>
+                  </div>
+                  {u.bio && (
+                    <p className="sm:col-span-2 text-[11px] text-slate-600 pt-1 border-t border-slate-200/70">
+                      {u.bio}
+                    </p>
+                  )}
+                </div>
+
+                {/* 3 Stat Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="bg-emerald-50/70 border border-emerald-200/70 rounded-xl p-3">
+                    <p className="text-[10px] font-bold uppercase text-emerald-700">Kegiatan Diikuti</p>
+                    <p className="text-lg font-black text-slate-900 mt-0.5">{userApps.length}</p>
+                    <p className="text-[10px] text-slate-500">
+                      {userAttendance.length} absensi · {userCerts.length} sertifikat
+                    </p>
+                  </div>
+                  <div className="bg-blue-50/70 border border-blue-200/70 rounded-xl p-3">
+                    <p className="text-[10px] font-bold uppercase text-blue-700">Total Donasi</p>
+                    <p className="text-lg font-black text-slate-900 mt-0.5 truncate">
+                      {formatRupiah(confirmedTotal)}
+                    </p>
+                    <p className="text-[10px] text-slate-500">{userTxs.length} kali transaksi</p>
+                  </div>
+                  <div className="bg-amber-50/70 border border-amber-200/70 rounded-xl p-3">
+                    <p className="text-[10px] font-bold uppercase text-amber-700">E-Sertifikat</p>
+                    <p className="text-lg font-black text-slate-900 mt-0.5">{userCerts.length}</p>
+                    <p className="text-[10px] text-slate-500">Sertifikat terbit</p>
+                  </div>
+                </div>
+
+                {/* Sub-tabs */}
+                <div className="flex gap-2 border-b border-slate-200 pb-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setUserProfileTab("activities")}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
+                      userProfileTab === "activities"
+                        ? "bg-[#142818] text-white"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    <CalendarDays className="w-3.5 h-3.5" /> Kegiatan Relawan ({userApps.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUserProfileTab("donations")}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
+                      userProfileTab === "donations"
+                        ? "bg-[#142818] text-white"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    <HeartHandshake className="w-3.5 h-3.5" /> Riwayat Donasi ({userTxs.length})
+                  </button>
+                </div>
+
+                {/* Tab Content: Kegiatan Relawan */}
+                {userProfileTab === "activities" && (
+                  <div className="space-y-2.5">
+                    {userApps.length === 0 ? (
+                      <p className="text-xs text-slate-400 text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                        User ini belum pernah mendaftar kegiatan relawan.
+                      </p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {userApps.map((app) => {
+                          const att = userAttendance.find((a) => a.activityId === app.activityId);
+                          const hasCert = userCerts.some((c) => c.activityTitle === app.activityTitle);
+                          return (
+                            <li
+                              key={app.id}
+                              className="p-3 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0 space-y-1">
+                                <p className="font-bold text-xs text-slate-900 truncate">
+                                  {app.activityTitle}
+                                </p>
+                                <p className="text-[11px] text-slate-500">
+                                  Daftar: {app.appliedDate}
+                                  {att && (
+                                    <span className="text-[#1E7F3B] font-semibold">
+                                      {" "}· Hadir ({new Date(att.checkInAt).toLocaleDateString("id-ID")})
+                                    </span>
+                                  )}
+                                </p>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                <span className={`px-2 py-0.5 rounded font-bold text-[10px] ${statusChip(app.status)}`}>
+                                  {app.status}
+                                </span>
+                                {att && (
+                                  <span className="px-2 py-0.5 rounded font-bold text-[10px] bg-emerald-50 text-[#1E7F3B] border border-emerald-200">
+                                    Hadir QR
+                                  </span>
+                                )}
+                                {hasCert && (
+                                  <span className="px-2 py-0.5 rounded font-bold text-[10px] bg-amber-50 text-amber-700 border border-amber-200">
+                                    Bersertifikat
+                                  </span>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                )}
+
+                {/* Tab Content: Riwayat Donasi */}
+                {userProfileTab === "donations" && (
+                  <div className="space-y-2.5">
+                    {userTxs.length === 0 ? (
+                      <p className="text-xs text-slate-400 text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                        User ini belum memiliki riwayat transaksi donasi.
+                      </p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {userTxs.map((tx) => {
+                          const txStatus = tx.status || "Dikonfirmasi";
+                          return (
+                            <li
+                              key={tx.id}
+                              className="p-3 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0 space-y-1">
+                                <p className="font-bold text-xs text-slate-900 truncate">
+                                  {donationMap.get(tx.donationId) || `Program Donasi (${tx.donationId})`}
+                                </p>
+                                <p className="text-[11px] text-slate-500">
+                                  {tx.method} · {formatDateId(tx.createdAt)}
+                                  {tx.anon && " · Anonim"}
+                                </p>
+                              </div>
+                              <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                                <span className="font-black text-xs text-[#1E7F3B]">
+                                  {formatRupiah(tx.amount)}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded font-bold text-[10px] ${
+                                    txStatus === "Dikonfirmasi"
+                                      ? "bg-emerald-100 text-emerald-800"
+                                      : txStatus === "Ditolak"
+                                      ? "bg-red-100 text-red-800"
+                                      : "bg-amber-100 text-amber-800"
+                                  }`}
+                                >
+                                  {txStatus}
+                                </span>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       </div>{/* /admin-management-tabs */}
     </div>
   );

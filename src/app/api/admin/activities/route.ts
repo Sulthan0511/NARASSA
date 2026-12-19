@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { error, json, readBody } from "@/lib/api";
 import { mutate, uid } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
@@ -41,5 +42,9 @@ export async function POST(req: Request) {
     m.activities.unshift(act);
     return act;
   });
+  revalidatePath("/");
+  revalidatePath("/activity");
+  revalidatePath("/calendar");
+  revalidatePath("/admin");
   return json({ ok: true, activity: created });
 }

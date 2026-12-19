@@ -5,6 +5,7 @@
  *  DELETE /api/admin/donations/[id] -> hapus program (riwayat transaksi tetap)
  * ============================================================================
  */
+import { revalidatePath } from "next/cache";
 import { error, json, readBody } from "@/lib/api";
 import { mutate } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
@@ -45,6 +46,10 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   });
 
   if (!ok) return error("Program donasi tidak ditemukan.", 404);
+  revalidatePath("/");
+  revalidatePath("/donation");
+  revalidatePath(`/donation/${id}`);
+  revalidatePath("/admin");
   return json({ ok: true });
 }
 
@@ -60,5 +65,8 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   });
 
   if (!ok) return error("Program donasi tidak ditemukan.", 404);
+  revalidatePath("/");
+  revalidatePath("/donation");
+  revalidatePath("/admin");
   return json({ ok: true });
 }
