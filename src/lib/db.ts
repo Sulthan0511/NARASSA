@@ -288,22 +288,23 @@ export async function mutate<T>(fn: (db: DB) => T): Promise<T> {
       upsertSetting("activity_cert_templates", tplMap);
       if (!changed.includes("settings")) changed.push("settings");
     }
-  if (changed.length > 0) {
-    persistLocal(db); // Simpan salinan lokal di mode dev (di-skip otomatis saat di Vercel)
-    const client = getSupabaseClient();
-    if (client) {
-      for (const table of changed) {
-        const { error } = await client.rpc("sync_collection", {
-          p_table: table,
-          p_rows: after[table] as unknown[],
-        });
-        if (error) {
-          console.error(
-            `[DB] Gagal sync tabel "${table}" ke Supabase: ${error.message}`
-          );
-          throw new Error(
-            `Gagal menyimpan perubahan ke database (${table}): ${error.message}`
-          );
+    if (changed.length > 0) {
+      persistLocal(db); // Simpan salinan lokal di mode dev (di-skip otomatis saat di Vercel)
+      const client = getSupabaseClient();
+      if (client) {
+        for (const table of changed) {
+          const { error } = await client.rpc("sync_collection", {
+            p_table: table,
+            p_rows: after[table] as unknown[],
+          });
+          if (error) {
+            console.error(
+              `[DB] Gagal sync tabel "${table}" ke Supabase: ${error.message}`
+            );
+            throw new Error(
+              `Gagal menyimpan perubahan ke database (${table}): ${error.message}`
+            );
+          }
         }
       }
     }
