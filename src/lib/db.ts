@@ -308,7 +308,7 @@ export async function mutate<T>(fn: (db: DB) => T): Promise<T> {
         }
       }
     }
-  }
+  
 
     state.version++;
     state.cache = { at: Date.now(), data: db };
