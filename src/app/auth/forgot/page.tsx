@@ -156,7 +156,7 @@ export default function ForgotPage() {
         <p className="text-xs text-center text-slate-500">
           Ingat password?{" "}
           <Link href="/auth/login" className="text-brand-dark font-bold">
-            Masuk
+            Log In
           </Link>
         </p>
       </div>

@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import MobileNav from "@/components/MobileNav";
+import PublicChrome from "@/components/PublicChrome";
 import ToastHost from "@/components/ToastHost";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -26,10 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="id" className={jakarta.variable}>
       <body className="min-h-screen flex flex-col">
         <ToastHost />
-        <Header />
-        <main className="flex-1 pb-20 md:pb-0 overflow-x-clip">{children}</main>
-        <Footer />
-        <MobileNav />
+        <PublicChrome>{children}</PublicChrome>
       </body>
     </html>
   );

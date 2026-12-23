@@ -4,7 +4,7 @@ import os from "os";
 import path from "path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildSeed, DEFAULT_PAYMENT_ACCOUNTS } from "./seed";
-import type { DB, PaymentAccount } from "./types";
+import type { DB, GalleryItem, PaymentAccount } from "./types";
 
 /** Nama tabel di Supabase — harus SAMA dengan yang ada di supabase/schema.sql */
 const TABLES = [
@@ -214,6 +214,30 @@ async function fetchAll(client: SupabaseClient): Promise<DB> {
       fee: a.fee !== undefined && a.fee !== null ? Number(a.fee) : Number(feeMap[a.id] ?? 0),
     }));
   }
+  const driveSetting = db.settings?.find((s) => s.key === "activity_drive_links")?.value;
+  if (driveSetting && typeof driveSetting === "object" && !Array.isArray(driveSetting)) {
+    const driveMap = driveSetting as Record<string, string>;
+    db.activities = db.activities.map((a) => ({
+      ...a,
+      driveUrl: a.driveUrl || driveMap[a.id] || "",
+    }));
+  }
+  const certTemplateSetting = db.settings?.find((s) => s.key === "activity_cert_templates")?.value;
+  if (
+    certTemplateSetting &&
+    typeof certTemplateSetting === "object" &&
+    !Array.isArray(certTemplateSetting)
+  ) {
+    const tplMap = certTemplateSetting as Record<string, string>;
+    db.activities = db.activities.map((a) => ({
+      ...a,
+      certificateTemplate: a.certificateTemplate || tplMap[a.id] || "",
+    }));
+    db.certificates = db.certificates.map((c) => ({
+      ...c,
+      templateUrl: c.templateUrl || (c.activityId ? tplMap[c.activityId] : "") || "",
+    }));
+  }
   return db;
 }
 
@@ -247,33 +271,40 @@ export async function mutate<T>(fn: (db: DB) => T): Promise<T> {
     );
     if (changed.includes("activities")) {
       const feeMap: Record<string, number> = {};
+      const driveMap: Record<string, string> = {};
+      const tplMap: Record<string, string> = {};
       for (const a of db.activities) {
         if ((a.fee ?? 0) > 0) feeMap[a.id] = Number(a.fee);
+        if (a.driveUrl?.trim()) driveMap[a.id] = a.driveUrl.trim();
+        if (a.certificateTemplate?.trim()) tplMap[a.id] = a.certificateTemplate.trim();
       }
-      const existingSetting = db.settings.find((s) => s.key === "activity_fees");
-      if (existingSetting) {
-        existingSetting.value = feeMap;
-      } else {
-        db.settings.push({ key: "activity_fees", value: feeMap });
-      }
+      const upsertSetting = (key: string, value: unknown) => {
+        const existing = db.settings.find((s) => s.key === key);
+        if (existing) existing.value = value;
+        else db.settings.push({ key, value });
+      };
+      upsertSetting("activity_fees", feeMap);
+      upsertSetting("activity_drive_links", driveMap);
+      upsertSetting("activity_cert_templates", tplMap);
       if (!changed.includes("settings")) changed.push("settings");
     }
-  if (changed.length > 0) {
-    persistLocal(db); // Simpan salinan lokal di mode dev (di-skip otomatis saat di Vercel)
-    const client = getSupabaseClient();
-    if (client) {
-      for (const table of changed) {
-        const { error } = await client.rpc("sync_collection", {
-          p_table: table,
-          p_rows: after[table] as unknown[],
-        });
-        if (error) {
-          console.error(
-            `[DB] Gagal sync tabel "${table}" ke Supabase: ${error.message}`
-          );
-          throw new Error(
-            `Gagal menyimpan perubahan ke database (${table}): ${error.message}`
-          );
+    if (changed.length > 0) {
+      persistLocal(db); // Simpan salinan lokal di mode dev (di-skip otomatis saat di Vercel)
+      const client = getSupabaseClient();
+      if (client) {
+        for (const table of changed) {
+          const { error } = await client.rpc("sync_collection", {
+            p_table: table,
+            p_rows: after[table] as unknown[],
+          });
+          if (error) {
+            console.error(
+              `[DB] Gagal sync tabel "${table}" ke Supabase: ${error.message}`
+            );
+            throw new Error(
+              `Gagal menyimpan perubahan ke database (${table}): ${error.message}`
+            );
+          }
         }
       }
     }
@@ -297,4 +328,68 @@ export function uid(prefix = ""): string {
 export function getPaymentAccounts(db: DB): PaymentAccount[] {
   const value = db.settings.find((s) => s.key === "payment_accounts")?.value;
   return Array.isArray(value) && value.length ? (value as PaymentAccount[]) : DEFAULT_PAYMENT_ACCOUNTS;
+}
+
+const DEFAULT_GALLERY_ITEMS: GalleryItem[] = [
+  {
+    id: "gl-1",
+    image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80",
+    activityId: "ac-2",
+    date: "2026-11-10",
+    createdAt: "2026-11-10",
+  },
+  {
+    id: "gl-2",
+    image: "https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=1200&q=80",
+    activityId: "ac-1",
+    date: "2026-11-08",
+    createdAt: "2026-11-08",
+  },
+  {
+    id: "gl-3",
+    image: "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80",
+    activityId: "ac-4",
+    date: "2026-11-05",
+    createdAt: "2026-11-05",
+  },
+  {
+    id: "gl-4",
+    image: "https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1200&q=80",
+    activityId: "ac-5",
+    date: "2026-11-01",
+    createdAt: "2026-11-01",
+  },
+  {
+    id: "gl-5",
+    image: "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80",
+    activityId: "ac-1",
+    date: "2026-10-28",
+    createdAt: "2026-10-28",
+  },
+  {
+    id: "gl-6",
+    image: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80",
+    activityId: "ac-3",
+    date: "2026-10-25",
+    createdAt: "2026-10-25",
+  },
+  {
+    id: "gl-7",
+    image: "https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?auto=format&fit=crop&w=1200&q=80",
+    activityId: "ac-5",
+    date: "2026-10-20",
+    createdAt: "2026-10-20",
+  },
+  {
+    id: "gl-8",
+    image: "https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?auto=format&fit=crop&w=1200&q=80",
+    activityId: "ac-6",
+    date: "2026-10-15",
+    createdAt: "2026-10-15",
+  },
+];
+
+export function getGalleryItems(db: DB): GalleryItem[] {
+  const value = db.settings?.find((s) => s.key === "gallery_items")?.value;
+  return Array.isArray(value) && value.length ? (value as GalleryItem[]) : DEFAULT_GALLERY_ITEMS;
 }

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { X, Award, Download, ShieldCheck, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { X, Award, Download, Loader2 } from "lucide-react";
 import { toast } from "@/lib/client";
+import { toTitleCase } from "@/lib/format";
 
 interface Cert {
   id: string;
   userId: string;
+  activityId?: string;
   recipientName: string;
   activityTitle: string;
   organizer: string;
@@ -14,28 +16,58 @@ interface Cert {
   hoursCount: number;
   role: string;
   verificationCode: string;
+  templateUrl?: string;
 }
 
-function getVerifyUrl(verificationCode: string) {
-  const origin =
-    typeof window !== "undefined" && window.location?.origin
-      ? window.location.origin
-      : "https://narassa.id";
-  return `${origin}/certificates/verify?code=${encodeURIComponent(verificationCode)}`;
+async function rasterizeTemplateToPng(url: string): Promise<string> {
+  // Fetch sebagai blob agar bekerja konsisten untuk PNG, JPG, WebP, maupun SVG
+  let objectUrl = "";
+  let src = url;
+  if (!url.startsWith("data:") && !url.startsWith("blob:")) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const blob = await res.blob();
+        objectUrl = URL.createObjectURL(blob);
+        src = objectUrl;
+      }
+    } catch {
+      /* fallback ke URL langsung */
+    }
+  }
+
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 2000;
+        canvas.height = 1414;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("Canvas tidak tersedia."));
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const pngData = canvas.toDataURL("image/png");
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        resolve(pngData);
+      } catch (e) {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        reject(e);
+      }
+    };
+    img.onerror = () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      reject(new Error("Gagal memuat desain template sertifikat."));
+    };
+    img.src = src;
+  });
 }
 
 export async function downloadCertificatePdf(cert: Cert) {
-  const [{ jsPDF }, QRCode] = await Promise.all([
-    import("jspdf"),
-    import("qrcode").then((m) => m.default),
-  ]);
-
-  const verifyUrl = getVerifyUrl(cert.verificationCode);
-  const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
-    width: 320,
-    margin: 1,
-    color: { dark: "#142818", light: "#FFFFFF" },
-  });
+  const { jsPDF } = await import("jspdf");
+  const displayName = toTitleCase(cert.recipientName);
 
   // Landscape A4: 297mm x 210mm
   const doc = new jsPDF({
@@ -47,130 +79,99 @@ export async function downloadCertificatePdf(cert: Cert) {
   const w = 297;
   const h = 210;
 
-  // Background
+  // MODE 1: Template Desain yang diunggah Admin (PNG/JPG/WebP/SVG -> selalu PDF)
+  if (cert.templateUrl) {
+    try {
+      const templatePng = await rasterizeTemplateToPng(cert.templateUrl);
+      doc.addImage(templatePng, "PNG", 0, 0, w, h);
+
+      // Nama Peserta — tepat di tengah area nama pada template
+      doc.setTextColor(27, 67, 50); // Deep Forest Green (#1B4332)
+      doc.setFont("times", "bolditalic");
+      const nameLength = displayName.length;
+      const fontSize = nameLength > 34 ? 22 : nameLength > 26 ? 26 : 32;
+      doc.setFontSize(fontSize);
+      doc.text(displayName, w / 2, h * 0.435, { align: "center" });
+
+      const safeName = displayName.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 40);
+      doc.save(`Sertifikat-${safeName || cert.id}.pdf`);
+      toast("Sertifikat PDF berhasil diunduh.");
+      return;
+    } catch {
+      toast("Template gagal dimuat ke PDF, menggunakan format standar.", "error");
+    }
+  }
+
+  // MODE 2: Fallback Desain Standar NARASSA (tanpa QR)
   doc.setFillColor(252, 253, 252);
   doc.rect(0, 0, w, h, "F");
 
-  // Outer decorative border
   doc.setDrawColor(20, 40, 24);
   doc.setLineWidth(3);
   doc.rect(8, 8, w - 16, h - 16);
 
-  // Inner border
   doc.setDrawColor(30, 127, 59);
   doc.setLineWidth(0.6);
   doc.rect(12.5, 12.5, w - 25, h - 25);
 
-  // Top green accent bar
   doc.setFillColor(20, 40, 24);
   doc.rect(12.5, 12.5, w - 25, 3.5, "F");
 
-  // Brand Title
   doc.setTextColor(20, 40, 24);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(22);
-  doc.text("NARASSA.id", w / 2, 33, { align: "center" });
+  doc.text("NARASSA.id", w / 2, 36, { align: "center" });
 
   doc.setTextColor(100, 116, 139);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  doc.text("SERTIFIKAT KEIKUTSERTAAN RELAWAN", w / 2, 42, { align: "center" });
+  doc.text("SERTIFIKAT KEIKUTSERTAAN RELAWAN", w / 2, 45, { align: "center" });
 
-  // Recipient
   doc.setTextColor(100, 116, 139);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(11);
-  doc.text("Diberikan kepada:", w / 2, 58, { align: "center" });
+  doc.text("Diberikan kepada:", w / 2, 62, { align: "center" });
 
   doc.setTextColor(17, 24, 19);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(28);
-  doc.text(cert.recipientName, w / 2, 72, { align: "center" });
+  doc.text(displayName, w / 2, 76, { align: "center" });
 
-  // Divider
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.4);
-  doc.line(60, 79, w - 60, 79);
+  doc.line(60, 84, w - 60, 84);
 
   doc.setTextColor(71, 85, 105);
   doc.setFont("helvetica", "italic");
   doc.setFontSize(11);
-  doc.text("atas keikutsertaan dan dedikasinya dalam kegiatan:", w / 2, 89, { align: "center" });
+  doc.text("atas keikutsertaan dan dedikasinya dalam kegiatan:", w / 2, 95, { align: "center" });
 
-  // Activity Title (wrapped cleanly)
   doc.setTextColor(30, 127, 59);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
   const titleLines = doc.splitTextToSize(`"${cert.activityTitle}"`, 210);
-  doc.text(titleLines, w / 2, 99, { align: "center" });
+  doc.text(titleLines, w / 2, 106, { align: "center" });
 
-  const metaY = Math.min(126, 99 + titleLines.length * 7 + 10);
+  const metaY = Math.min(136, 106 + titleLines.length * 7 + 12);
 
-  // 3 Metadata Columns
-  const cols = [
-    { label: "PERAN", value: cert.role, x: 75 },
-    { label: "JAM KONTRIBUSI", value: `${cert.hoursCount} Jam`, x: 148.5 },
-    { label: "TANGGAL TERBIT", value: cert.dateIssued, x: 222 },
-  ];
-  for (const c of cols) {
-    doc.setTextColor(148, 163, 184);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
-    doc.text(c.label, c.x, metaY, { align: "center" });
-
-    doc.setTextColor(30, 41, 59);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.text(c.value, c.x, metaY + 6.5, { align: "center" });
-  }
-
-  // Organizer
   doc.setTextColor(100, 116, 139);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-  doc.text(`Penyelenggara: ${cert.organizer}`, w / 2, metaY + 18, { align: "center" });
+  doc.setFontSize(10.5);
+  doc.text(`Tanggal Terbit: ${cert.dateIssued}`, w / 2, metaY, { align: "center" });
+  doc.text(`Penyelenggara: ${cert.organizer}`, w / 2, metaY + 8, { align: "center" });
 
-  // Footer Divider
   doc.setDrawColor(226, 232, 240);
   doc.setLineWidth(0.4);
-  doc.line(24, 155, w - 24, 155);
+  doc.line(24, 165, w - 24, 165);
 
-  // Footer Left: Certificate ID & Verification Code
   doc.setTextColor(148, 163, 184);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
-  doc.text("ID SERTIFIKAT", 24, 166);
+  doc.text("ID SERTIFIKAT", w / 2, 175, { align: "center" });
   doc.setTextColor(51, 65, 85);
   doc.setFont("courier", "bold");
   doc.setFontSize(10.5);
-  doc.text(cert.id, 24, 172);
-
-  doc.setTextColor(148, 163, 184);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-  doc.text("KODE VERIFIKASI RESMI", 24, 182);
-  doc.setTextColor(30, 127, 59);
-  doc.setFont("courier", "bold");
-  doc.setFontSize(10.5);
-  doc.text(cert.verificationCode, 24, 188);
-
-  // Footer Right: Dedicated QR Code Space for Official Verification
-  const qrBoxX = w - 60;
-  const qrBoxY = 159;
-  const qrBoxW = 36;
-  const qrBoxH = 34;
-
-  doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(203, 213, 225);
-  doc.setLineWidth(0.4);
-  doc.roundedRect(qrBoxX, qrBoxY, qrBoxW, qrBoxH, 2, 2, "FD");
-
-  doc.addImage(qrDataUrl, "PNG", qrBoxX + 6, qrBoxY + 2.5, 24, 24);
-
-  doc.setTextColor(20, 40, 24);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(6.5);
-  doc.text("SCAN VERIFIKASI RESMI", qrBoxX + qrBoxW / 2, qrBoxY + 30.5, { align: "center" });
+  doc.text(cert.id, w / 2, 181, { align: "center" });
 
   doc.save(`Sertifikat-NARASSA-${cert.id}.pdf`);
   toast("Sertifikat PDF berhasil diunduh.");
@@ -179,28 +180,6 @@ export async function downloadCertificatePdf(cert: Cert) {
 export default function CertificatePreview({ cert }: { cert: Cert }) {
   const [open, setOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const [qrDataUrl, setQrDataUrl] = useState("");
-
-  useEffect(() => {
-    if (!open || qrDataUrl) return;
-    let active = true;
-    (async () => {
-      try {
-        const QRCode = (await import("qrcode")).default;
-        const url = await QRCode.toDataURL(getVerifyUrl(cert.verificationCode), {
-          width: 220,
-          margin: 1,
-          color: { dark: "#142818", light: "#FFFFFF" },
-        });
-        if (active) setQrDataUrl(url);
-      } catch {
-        /* abaikan */
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [open, qrDataUrl, cert.verificationCode]);
 
   const handleDownload = async () => {
     if (downloading) return;
@@ -238,8 +217,14 @@ export default function CertificatePreview({ cert }: { cert: Cert }) {
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-3 sm:p-4 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-4"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-3xl w-full p-3 sm:p-4 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex justify-end items-center gap-2 px-1">
               <button
                 type="button"
@@ -264,75 +249,50 @@ export default function CertificatePreview({ cert }: { cert: Cert }) {
               </button>
             </div>
 
-            {/* SERTIFIKAT */}
-            <div className="border-4 border-[#1E7F3B]/30 rounded-xl p-5 sm:p-8 text-center space-y-4 bg-[#FCFDFC]">
-              <div className="flex items-center justify-center gap-2">
-                <div className="w-8 h-8 bg-[#142818] rounded-lg flex items-center justify-center">
-                  <Award className="w-4 h-4 text-white" />
-                </div>
-                <span className="font-black text-slate-900">
-                  NARASSA<span className="text-[#1E7F3B]">.id</span>
-                </span>
-              </div>
-              <p className="text-[10px] font-bold tracking-[0.25em] sm:tracking-[0.3em] text-slate-400 uppercase">
-                Sertifikat Keikutsertaan
-              </p>
-              <p className="text-xs text-slate-500">Diberikan kepada:</p>
-              <p className="text-lg sm:text-xl font-black text-slate-900">{cert.recipientName}</p>
-              <div className="h-px bg-slate-200" />
-              <p className="text-xs text-slate-600 italic">atas keikutsertaan dalam kegiatan:</p>
-              <p className="text-sm font-bold text-[#1E7F3B] leading-snug">
-                &ldquo;{cert.activityTitle}&rdquo;
-              </p>
-              <div className="grid grid-cols-3 gap-2 text-[10px] pt-2">
-                <div>
-                  <p className="text-slate-400 uppercase font-bold">Peran</p>
-                  <p className="font-bold text-slate-700">{cert.role}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 uppercase font-bold">Jam Kerja</p>
-                  <p className="font-bold text-slate-700">{cert.hoursCount} Jam</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 uppercase font-bold">Tanggal</p>
-                  <p className="font-bold text-slate-700">{cert.dateIssued}</p>
-                </div>
-              </div>
-              <p className="text-[10px] text-slate-400">Penyelenggara: {cert.organizer}</p>
-
-              {/* Footer dengan Space QR Code Resmi */}
-              <div className="flex flex-col sm:flex-row justify-between items-center sm:items-end gap-4 pt-4 border-t border-slate-200">
-                <div className="text-center sm:text-left space-y-2">
-                  <div>
-                    <p className="text-[9px] text-slate-400 uppercase font-bold">ID Sertifikat</p>
-                    <p className="text-[10px] font-mono text-slate-600">{cert.id}</p>
-                  </div>
-                  <div>
-                    <p className="text-[9px] text-slate-400 uppercase font-bold">Kode Verifikasi</p>
-                    <p className="text-[10px] font-mono text-[#1E7F3B] font-bold">
-                      {cert.verificationCode}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Space QR Code Sertifikat */}
-                <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-col items-center gap-1 shadow-2xs shrink-0">
-                  {qrDataUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={qrDataUrl}
-                      alt={`QR Verifikasi ${cert.verificationCode}`}
-                      className="w-20 h-20 object-contain"
-                    />
-                  ) : (
-                    <div className="w-20 h-20 bg-slate-100 rounded animate-pulse" />
-                  )}
-                  <span className="text-[8px] font-extrabold text-[#142818] uppercase tracking-wider flex items-center gap-0.5">
-                    <ShieldCheck className="w-2.5 h-2.5 text-[#1E7F3B]" /> Verifikasi Resmi
+            {cert.templateUrl ? (
+              <div className="relative w-full aspect-[297/210] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shadow-xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={cert.templateUrl}
+                  alt={`Sertifikat ${cert.recipientName}`}
+                  className="w-full h-full object-cover"
+                />
+                {/* Recipient Name Overlay */}
+                <div className="absolute inset-x-[10%] top-[43.5%] -translate-y-1/2 text-center">
+                  <span className="font-serif italic font-bold text-[#1B4332] text-lg sm:text-3xl md:text-4xl drop-shadow-[0_1px_1px_rgba(255,255,255,0.85)]">
+                    {toTitleCase(cert.recipientName)}
                   </span>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="border-4 border-[#1E7F3B]/30 rounded-xl p-5 sm:p-8 text-center space-y-4 bg-[#FCFDFC]">
+                <div className="flex items-center justify-center gap-2">
+                  <div className="w-8 h-8 bg-[#142818] rounded-lg flex items-center justify-center">
+                    <Award className="w-4 h-4 text-white" />
+                  </div>
+                  <span className="font-black text-slate-900">
+                    NARASSA<span className="text-[#1E7F3B]">.id</span>
+                  </span>
+                </div>
+                <p className="text-[10px] font-bold tracking-[0.25em] sm:tracking-[0.3em] text-slate-400 uppercase">
+                  Sertifikat Keikutsertaan
+                </p>
+                <p className="text-xs text-slate-500">Diberikan kepada:</p>
+                <p className="text-lg sm:text-xl font-black text-slate-900">{toTitleCase(cert.recipientName)}</p>
+                <div className="h-px bg-slate-200" />
+                <p className="text-xs text-slate-600 italic">atas keikutsertaan dalam kegiatan:</p>
+                <p className="text-sm font-bold text-[#1E7F3B] leading-snug">
+                  &ldquo;{cert.activityTitle}&rdquo;
+                </p>
+                <p className="text-[10px] text-slate-400">
+                  {cert.organizer} · {cert.dateIssued}
+                </p>
+                <div className="pt-3 border-t border-slate-200">
+                  <p className="text-[9px] text-slate-400 uppercase font-bold">ID Sertifikat</p>
+                  <p className="text-[10px] font-mono text-slate-600">{cert.id}</p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

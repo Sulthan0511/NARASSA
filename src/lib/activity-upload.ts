@@ -1,13 +1,24 @@
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const DEFAULT_MAX_FILE_SIZE = 10 * 1024 * 1024;
+const CERT_MAX_FILE_SIZE = 25 * 1024 * 1024;
 
-export type UploadFolder = "activities" | "donations" | "avatars" | "blog" | "feed";
+export type UploadFolder =
+  | "activities"
+  | "donations"
+  | "avatars"
+  | "blog"
+  | "feed"
+  | "gallery"
+  | "certificates";
 
 export async function uploadImageFile(
   file: File,
   folder: UploadFolder = "activities"
 ): Promise<string> {
-  if (file.size <= 0 || file.size > MAX_FILE_SIZE) {
-    throw new Error("Ukuran foto harus lebih dari 0 dan maksimal 10 MB.");
+  const maxSize = folder === "certificates" ? CERT_MAX_FILE_SIZE : DEFAULT_MAX_FILE_SIZE;
+  if (file.size <= 0 || file.size > maxSize) {
+    throw new Error(
+      `Ukuran foto harus lebih dari 0 dan maksimal ${folder === "certificates" ? "25 MB" : "10 MB"}.`
+    );
   }
   if (!file.type.startsWith("image/")) {
     throw new Error("File yang dipilih harus berupa gambar.");

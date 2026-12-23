@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Award, ShieldCheck } from "lucide-react";
 import { getSessionUser } from "@/lib/auth";
 import { getDB } from "@/lib/db";
+import { toTitleCase } from "@/lib/format";
 import CertificatePreview from "@/components/CertificatePreview";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,18 @@ export default async function CertificatesPage() {
   if (!user) redirect("/auth/login?next=/certificates");
 
   const db = await getDB();
-  const certs = db.certificates.filter((c) => c.userId === user.id);
+  const actMap = new Map(db.activities.map((a) => [a.id, a]));
+  const actByTitle = new Map(db.activities.map((a) => [a.title, a]));
+
+  const certs = db.certificates
+    .filter((c) => c.userId === user.id)
+    .map((c) => {
+      const act = (c.activityId ? actMap.get(c.activityId) : undefined) || actByTitle.get(c.activityTitle);
+      return {
+        ...c,
+        templateUrl: c.templateUrl || act?.certificateTemplate || "",
+      };
+    });
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -34,7 +46,7 @@ export default async function CertificatesPage() {
           <Award className="w-8 h-8 text-slate-300 mx-auto" />
           <p className="font-bold text-slate-600 text-sm">Belum ada sertifikat</p>
           <p className="text-xs text-slate-400">
-            Ikuti kegiatan relawan.
+            Ikuti kegiatan relawan untuk mendapatkan e-sertifikat resmi.
           </p>
           <Link
             href="/activity"
@@ -56,14 +68,9 @@ export default async function CertificatesPage() {
                   <Award className="w-5 h-5 text-amber-500" />
                 </div>
                 <h3 className="font-bold text-slate-900 text-xs sm:text-sm">{c.activityTitle}</h3>
-                <p className="text-xs text-slate-500">
-                  Peran: <strong>{c.role}</strong> ({c.hoursCount} Jam)
-                </p>
+                <p className="text-xs text-slate-600 font-semibold">{toTitleCase(c.recipientName)}</p>
                 <p className="text-[11px] text-slate-400">
                   {c.organizer} · {c.dateIssued}
-                </p>
-                <p className="text-[10px] font-mono text-brand-dark bg-brand-light inline-block px-2 py-0.5 rounded">
-                  {c.verificationCode}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -74,13 +81,12 @@ export default async function CertificatesPage() {
         </div>
       )}
 
-      <div className="bg-white border border-slate-200 rounded-xl p-5 text-xs text-slate-500 space-y-2">
+      <div className="bg-white border border-slate-200 rounded-xl p-5 text-xs text-slate-500 space-y-1.5">
         <p className="font-bold text-slate-800 flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-brand" /> Verifikasi Sertifikat Publik
+          <ShieldCheck className="w-4 h-4 text-brand" /> Format E-Sertifikat PDF
         </p>
         <p>
-          Setiap sertifikat PDF NARASSA dilengkapi QR Code dan kode verifikasi unik. Pindai QR Code
-          pada dokumen untuk memverifikasi keaslian kegiatan dan sertifikat secara langsung.
+          Semua e-sertifikat kegiatan NARASSA dapat dipratinjau langsung dan diunduh dalam format PDF siap cetak (A4 Landscape).
         </p>
       </div>
     </div>

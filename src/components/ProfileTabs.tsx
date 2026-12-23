@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Camera, Settings, ShieldCheck, X } from "lucide-react";
+import { Camera, ExternalLink, FolderOpen, QrCode, Settings, ShieldCheck, X } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import { api, toast } from "@/lib/client";
 
@@ -30,7 +30,7 @@ interface Props {
     campaign: string;
     status?: string;
   }[];
-  apps: { id: string; title: string; status: string; date: string }[];
+  apps: { id: string; activityId?: string; title: string; status: string; date: string; driveUrl?: string }[];
   certs: { id: string; title: string; code: string; date: string }[];
 }
 
@@ -271,14 +271,38 @@ export default function ProfileTabs({ user, stats, txs, apps, certs }: Props) {
                   </p>
                 ) : (
                   apps.map((a) => (
-                    <div key={a.id} className="flex justify-between items-center p-3.5 bg-[#F6F8F5] rounded-2xl text-xs">
-                      <div className="space-y-0.5">
+                    <div
+                      key={a.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 bg-[#F6F8F5] rounded-2xl text-xs"
+                    >
+                      <div className="space-y-0.5 min-w-0">
                         <p className="font-bold text-slate-800">{a.title}</p>
                         <p className="text-[11px] text-slate-400">Daftar: {a.date}</p>
                       </div>
-                      <span className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] ${statusColor(a.status)}`}>
-                        {a.status}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <span className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] ${statusColor(a.status)}`}>
+                          {a.status}
+                        </span>
+                        {a.status === "Diterima" && (
+                          <Link
+                            href="/attendance"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-[#1E7F3B] text-[#142818] font-bold text-[11px] transition"
+                          >
+                            <QrCode className="w-3 h-3 text-[#1E7F3B]" /> Tiket QR
+                          </Link>
+                        )}
+                        {a.status === "Diterima" && a.driveUrl && (
+                          <a
+                            href={a.driveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1E7F3B] hover:bg-[#142818] text-white font-bold text-[11px] transition"
+                          >
+                            <FolderOpen className="w-3 h-3" /> Dokumentasi
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   ))
                 )}

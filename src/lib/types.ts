@@ -88,6 +88,10 @@ export interface Activity {
   createdAt: string;
   /** Kode absensi harian yang dibuat admin — menjadi isi QR absensi kegiatan ini. */
   absenCode?: string;
+  /** Link Google Drive dokumentasi kegiatan (hanya tampil untuk peserta terdaftar). */
+  driveUrl?: string;
+  /** URL/path desain template sertifikat kegiatan (PNG/JPG/WebP/SVG). */
+  certificateTemplate?: string;
 }
 
 export interface Application {
@@ -117,6 +121,7 @@ export interface Certificate {
   hoursCount: number;
   role: string;
   verificationCode: string;
+  templateUrl?: string;
 }
 
 export interface Attendance {
@@ -210,6 +215,18 @@ export interface OtpRecord {
   contact: string;
   code: string;
   expiresAt: number;
+}
+
+export interface GalleryItem {
+  id: string;
+  image: string;
+  activityId: string;
+  date: string;
+  createdAt: string;
+  title?: string;
+  caption?: string;
+  category?: string;
+  showInHero?: boolean;
 }
 
 export interface DB {

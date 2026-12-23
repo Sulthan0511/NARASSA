@@ -5,8 +5,17 @@ import { getSessionUser } from "@/lib/auth";
 import { getSupabaseClient, uid } from "@/lib/db";
 
 const BUCKET = "activity-images";
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-const ALLOWED_FOLDERS = new Set(["activities", "donations", "avatars", "blog", "feed"]);
+const DEFAULT_MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+const CERT_MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB for certificate templates (incl. SVG)
+const ALLOWED_FOLDERS = new Set([
+  "activities",
+  "donations",
+  "avatars",
+  "blog",
+  "feed",
+  "gallery",
+  "certificates",
+]);
 
 export async function POST(req: Request) {
   const user = await getSessionUser();
@@ -27,11 +36,12 @@ export async function POST(req: Request) {
     return error("Akses admin diperlukan untuk mengunggah gambar ini.", 403);
   }
 
+  const maxFileSize = folder === "certificates" ? CERT_MAX_FILE_SIZE : DEFAULT_MAX_FILE_SIZE;
   if (!(file instanceof File)) {
     return error("File gambar tidak ditemukan.");
   }
-  if (file.size <= 0 || file.size > MAX_FILE_SIZE) {
-    return error("Ukuran gambar maksimal 10 MB.");
+  if (file.size <= 0 || file.size > maxFileSize) {
+    return error(`Ukuran gambar maksimal ${folder === "certificates" ? "25 MB" : "10 MB"}.`);
   }
   if (!file.type.startsWith("image/")) {
     return error("File harus berupa gambar (JPG, PNG, WebP, dll).");

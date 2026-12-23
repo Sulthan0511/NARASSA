@@ -47,22 +47,22 @@ export default function ActivityTabs({
           <div className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-3.5 shadow-2xs">
             <h3 className="text-sm font-extrabold text-slate-900">Detail Kegiatan</h3>
 
-            <div className="space-y-2.5 text-xs">
-              <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Penyelenggara</span>
-                <span className="font-bold text-slate-900">{organizer}</span>
+            <div className="divide-y divide-slate-100 text-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4 py-2.5">
+                <span className="text-slate-500 font-medium shrink-0">Penyelenggara</span>
+                <span className="font-bold text-slate-900 sm:text-right break-words">{organizer}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Alamat / Lokasi</span>
-                <span className="font-bold text-slate-900">{location}</span>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4 py-2.5">
+                <span className="text-slate-500 font-medium shrink-0">Alamat / Lokasi</span>
+                <span className="font-bold text-slate-900 sm:text-right break-words">{location}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Tanggal Pelaksanaan</span>
-                <span className="font-bold text-slate-900">{date}</span>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4 py-2.5">
+                <span className="text-slate-500 font-medium shrink-0">Tanggal Pelaksanaan</span>
+                <span className="font-bold text-slate-900 sm:text-right">{date}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Kuota Relawan</span>
-                <span className="font-extrabold text-slate-900">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4 py-2.5">
+                <span className="text-slate-500 font-medium shrink-0">Kuota Relawan</span>
+                <span className="font-extrabold text-slate-900 sm:text-right">
                   {registered} / {quota} peserta ({Math.max(0, quota - registered)} slot tersisa)
                 </span>
               </div>

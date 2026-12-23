@@ -140,9 +140,6 @@ export default async function DonationDetail({ params }: { params: Promise<{ id:
                     </div>
                     <div>
                       <p className="text-xs font-extrabold text-slate-900">{item.organizer}</p>
-                      <p className="text-[10px] text-brand-dark font-bold flex items-center gap-1">
-                        <BadgeCheck className="w-3.5 h-3.5" /> Penggalang Dana Terverifikasi
-                      </p>
                     </div>
                   </div>
                   <span className="text-[10px] font-bold bg-white border border-slate-200 text-slate-600 px-2.5 py-1 rounded-full">
@@ -188,10 +185,10 @@ export default async function DonationDetail({ params }: { params: Promise<{ id:
                 Kebaikan kecil Anda menghadirkan senyuman dan harapan nyata bagi mereka yang membutuhkan.
               </p>
               <Link
-                href="/impact"
+                href="/donation"
                 className="inline-block px-4 py-2 bg-white text-[#142818] font-bold text-xs rounded-full hover:bg-[#DCF0E3] transition shadow-2xs"
               >
-                Lihat Dampak Sosial
+                Jelajahi Program Donasi
               </Link>
             </div>
 

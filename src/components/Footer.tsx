@@ -4,8 +4,8 @@ import { Phone, Mail, Instagram, Facebook, Youtube, ArrowUpRight } from "lucide-
 const NAV_LINKS: [string, string][] = [
   ["/activity", "Kegiatan Relawan"],
   ["/donation", "Program Donasi"],
-  ["/calendar", "Kalender Agenda"],
-  ["/impact", "Transparansi & Dampak"],
+  ["/blog", "Berita & Isu"],
+  ["/attendance", "Tiket & Absensi QR"],
 ];
 
 
@@ -77,9 +77,9 @@ export default function Footer() {
         </div>
       </div>
 
-        {/* Bottom bar */}
-      <div className="border-t border-slate-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-400 gap-2">
+      {/* Bottom bar */}
+      <div className="border-t border-slate-100 pb-20 md:pb-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center text-center sm:text-left text-xs text-slate-400 gap-2">
           <p>© 2026 NARASSA — Platform Social Community. Hak Cipta Dilindungi.</p>
           <div className="flex gap-6">
             <Link href="/privacy-policy" className="hover:text-[#1E7F3B] transition-colors">

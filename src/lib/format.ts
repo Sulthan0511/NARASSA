@@ -33,3 +33,12 @@ export function formatDateId(dateStr: string): string {
 export function todayISO(): string {
   return new Date().toISOString().split("T")[0];
 }
+
+export function toTitleCase(name: string): string {
+  return (name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
