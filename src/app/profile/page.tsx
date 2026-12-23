@@ -15,6 +15,7 @@ export default async function ProfilePage() {
   const myTx = isAdmin ? [] : db.txs.filter((t) => t.userId === user.id);
   const myApps = isAdmin ? [] : db.applications.filter((a) => a.userId === user.id);
   const myCerts = isAdmin ? [] : db.certificates.filter((c) => c.userId === user.id);
+  const actMap = new Map(db.activities.map((a) => [a.id, a]));
   const totalDonated = myTx.reduce((s, t) => s + t.amount, 0);
 
   const stats = [
@@ -48,12 +49,18 @@ export default async function ProfilePage() {
           date: t.createdAt,
           campaign: db.donations.find((d) => d.id === t.donationId)?.title || "Program dihapus",
         }))}
-        apps={myApps.map((a) => ({
-          id: a.id,
-          title: a.activityTitle,
-          status: a.status,
-          date: a.appliedDate,
-        }))}
+        apps={myApps.map((a) => {
+          const act = actMap.get(a.activityId);
+          return {
+            id: a.id,
+            activityId: a.activityId,
+            title: a.activityTitle,
+            status: a.status,
+            date: a.appliedDate,
+            // Link Drive dokumentasi hanya diberikan jika user berstatus Diterima pada kegiatan tersebut
+            driveUrl: a.status === "Diterima" ? act?.driveUrl || "" : "",
+          };
+        })}
         certs={myCerts.map((c) => ({
           id: c.id,
           title: c.activityTitle,

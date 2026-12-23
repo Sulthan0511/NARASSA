@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, useCallback, useEffect } from "react";
-import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface HeroCarouselProps {
@@ -11,17 +10,61 @@ interface HeroCarouselProps {
 
 export default function HeroCarousel({
   slides,
-  intervalMs = 5500,
+  intervalMs = 5000,
 }: HeroCarouselProps) {
-  const [index, setIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const total = slides.length;
+  // Clone last slide at start and first slide at end for seamless infinite loop
+  const track = total > 1 ? [slides[total - 1], ...slides, slides[0]] : slides;
+
+  const [pos, setPos] = useState(total > 1 ? 1 : 0);
+  const [animate, setAnimate] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
 
   const touchStartX = useRef<number | null>(null);
   const touchEndX = useRef<number | null>(null);
+  const lockRef = useRef(false);
 
-  const next = useCallback(() => setIndex((i) => (i + 1) % total), [total]);
-  const prev = useCallback(() => setIndex((i) => (i - 1 + total) % total), [total]);
+  // Sync position when slides count changes
+  useEffect(() => {
+    setAnimate(false);
+    setPos(total > 1 ? 1 : 0);
+  }, [total]);
+
+  // Re-enable CSS transition right after an instant clone jump
+  useEffect(() => {
+    if (!animate) {
+      const id = requestAnimationFrame(() => {
+        requestAnimationFrame(() => setAnimate(true));
+      });
+      return () => cancelAnimationFrame(id);
+    }
+  }, [animate]);
+
+  const next = useCallback(() => {
+    if (total <= 1 || lockRef.current) return;
+    lockRef.current = true;
+    setAnimate(true);
+    setPos((p) => p + 1);
+  }, [total]);
+
+  const prev = useCallback(() => {
+    if (total <= 1 || lockRef.current) return;
+    lockRef.current = true;
+    setAnimate(true);
+    setPos((p) => p - 1);
+  }, [total]);
+
+  const handleTransitionEnd = () => {
+    lockRef.current = false;
+    if (total <= 1) return;
+    if (pos === 0) {
+      setAnimate(false);
+      setPos(total);
+    } else if (pos === total + 1) {
+      setAnimate(false);
+      setPos(1);
+    }
+  };
 
   useEffect(() => {
     if (isPaused || total <= 1) return;
@@ -40,13 +83,16 @@ export default function HeroCarousel({
 
   const handleTouchEnd = () => {
     setIsPaused(false);
-    if (!touchStartX.current || !touchEndX.current) return;
+    if (touchStartX.current === null || touchEndX.current === null) return;
     const distance = touchStartX.current - touchEndX.current;
     if (distance > 40) next();
     else if (distance < -40) prev();
     touchStartX.current = null;
     touchEndX.current = null;
   };
+
+  const activeRealIndex =
+    total <= 1 ? 0 : pos === 0 ? total - 1 : pos === total + 1 ? 0 : pos - 1;
 
   return (
     <div
@@ -64,30 +110,47 @@ export default function HeroCarousel({
         if (e.key === "ArrowRight") next();
       }}
     >
-      {/* Inner Rounded Image Viewport */}
+      {/* Inner Rounded Image Viewport — Infinite Horizontal Slide Track */}
       <div className="relative rounded-2xl overflow-hidden h-64 sm:h-72 lg:h-[310px] bg-[#142818]">
-        {slides.map((src, i) => {
-          const isActive = index === i;
-          return (
-            <div
-              key={i}
-              className={`absolute inset-0 w-full h-full transition-all duration-700 ease-out ${
-                isActive
-                  ? "opacity-100 scale-100 z-10"
-                  : "opacity-0 scale-[1.03] z-0 pointer-events-none"
-              }`}
-            >
-              <Image
+        <div
+          onTransitionEnd={handleTransitionEnd}
+          className={`flex h-full w-full will-change-transform ${
+            animate ? "transition-transform duration-500 ease-out" : "transition-none"
+          }`}
+          style={{ transform: `translateX(-${pos * 100}%)` }}
+        >
+          {track.map((src, i) => (
+            <div key={i} className="relative w-full h-full shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 src={src}
                 alt={`Aksi relawan NARASSA ${i + 1}`}
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                priority={i === 0}
-                className="object-cover"
+                className="w-full h-full object-cover"
               />
             </div>
-          );
-        })}
+          ))}
+        </div>
+
+        {/* Slide Dots Indicator */}
+        {total > 1 && (
+          <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5 z-10">
+            {slides.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  if (lockRef.current) return;
+                  setAnimate(true);
+                  setPos(i + 1);
+                }}
+                aria-label={`Slide ${i + 1}`}
+                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                  activeRealIndex === i ? "w-6 bg-white" : "w-1.5 bg-white/50 hover:bg-white/80"
+                }`}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Circular Left / Right Controls */}

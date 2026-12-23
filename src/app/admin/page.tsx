@@ -1,170 +1,236 @@
-import { redirect } from "next/navigation";
+import Link from "next/link";
+import { ArrowRight, CalendarDays, CircleDollarSign, FileText, Users } from "lucide-react";
 import { getSessionUser } from "@/lib/auth";
-import { getDB } from "@/lib/db";
-import { formatRupiah } from "@/lib/format";
+import { getAdminInitialData } from "@/lib/admin-data";
+import { formatRupiah, formatShortRupiah } from "@/lib/format";
 import { isPending } from "@/lib/payment";
-import AdminPanel from "@/components/AdminPanel";
-import {
-  Wallet,
-  CalendarDays,
-  Users,
-  ShieldCheck,
-} from "lucide-react";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Panel Admin NARASSA" };
+export const metadata = { title: "Admin Overview — NARASSA" };
 
-export default async function AdminPage() {
-  const user = await getSessionUser();
-  if (!user) redirect("/auth/login?next=/admin");
-  if (user.role !== "admin") redirect("/");
+export default async function AdminOverviewPage() {
+  const [user, { db }] = await Promise.all([getSessionUser(), getAdminInitialData()]);
 
-  const db = await getDB({ fresh: true });
   const totalCollected = db.donations.reduce((s, d) => s + d.collected, 0);
-  const userMap = new Map(db.users.map((u) => [u.id, u]));
+  const pendingDonations = db.txs.filter(isPending).length;
+  const pendingApps = db.applications.filter((a) => a.status === "Menunggu").length;
+  const acceptedParticipants = db.applications.filter((a) => a.status === "Diterima").length;
 
-  const stats = [
-    {
-      label: "Total Terkumpul",
-      value: formatRupiah(totalCollected),
-      badge: "Akumulatif",
-      icon: Wallet,
-      color: "bg-emerald-50 text-[#1E7F3B]",
-      badgeColor: "bg-emerald-50 text-[#1E7F3B]",
-    },
-    {
-      label: "Program Donasi",
-      value: String(db.donations.length),
-      badge: "Aktif",
-      icon: ShieldCheck,
-      color: "bg-blue-50 text-blue-700",
-      badgeColor: "bg-blue-50 text-blue-700",
-    },
-    {
-      label: "Kegiatan Relawan",
-      value: String(db.activities.length),
-      badge: "Berjalan",
-      icon: CalendarDays,
-      color: "bg-purple-50 text-purple-700",
-      badgeColor: "bg-purple-50 text-purple-700",
-    },
-    {
-      label: "Kandidat Menunggu",
-      value: String(db.applications.filter((a) => a.status === "Menunggu").length),
-      badge: "Review",
-      icon: Users,
-      color: "bg-indigo-50 text-indigo-700",
-      badgeColor: "bg-indigo-50 text-indigo-700",
-    },
-  ];
+  // Build 12-bar visual chart from donation progress / transactions
+  const topPrograms = [...db.donations].sort((a, b) => b.collected - a.collected).slice(0, 5);
+  const maxProg = Math.max(1, ...topPrograms.map((d) => d.collected));
+  const recentTxs = db.txs.slice(0, 6);
+  const donMap = new Map(db.donations.map((d) => [d.id, d.title]));
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      {/* Dark Green Gradient Admin Header */}
-      <div className="bg-gradient-to-r from-[#142818] via-[#1B3420] to-[#1E7F3B] rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
-        <div className="space-y-1.5">
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-            Admin NARASSA
+    <div className="space-y-6">
+      {/* Greeting Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <p className="text-xs font-medium text-slate-500">Ringkasan operasional NARASSA</p>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#142818] tracking-tight mt-0.5">
+            Selamat datang, {user?.name || "Admin"}
           </h1>
-          <p className="text-xs sm:text-sm text-white/80 max-w-2xl leading-relaxed">
-            Pusat kendali donasi QRIS pribadi, verifikasi transfer, koordinasi relawan lapangan, pemantauan analitik harian, dan penerbitan e-sertifikat kegiatan.
-          </p>
         </div>
-        <span className="text-xs font-extrabold bg-white/15 border border-white/25 text-white px-4 py-2 rounded-full backdrop-blur-xs self-start sm:self-auto shrink-0">
-          {user.name}
-        </span>
+        <p className="text-xs font-semibold text-slate-500 bg-white border border-slate-200/80 rounded-full px-3.5 py-1.5 w-fit">
+          {new Date().toLocaleDateString("id-ID", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })}
+        </p>
       </div>
 
-      {/* 4 Main Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((s) => {
-          const Icon = s.icon;
-          return (
-            <div
-              key={s.label}
-              className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs hover:shadow-xs transition"
-            >
-              <div className="flex items-center justify-between">
-                <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${s.color}`}>
-                  <Icon className="w-4 h-4" />
-                </span>
-                <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${s.badgeColor}`}>
-                  {s.badge}
-                </span>
-              </div>
-              <div>
-                <p className="text-lg sm:text-xl font-black text-slate-900 tracking-tight truncate">
-                  {s.value}
-                </p>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-tight mt-0.5">
-                  {s.label}
-                </p>
-              </div>
+      {/* Two Primary Dark-Green Feature Cards (Image 2 Style) */}
+      <div className="grid lg:grid-cols-12 gap-5">
+        {/* Left: Donation Overview Card */}
+        <div className="lg:col-span-7 bg-gradient-to-br from-[#142818] via-[#1B3822] to-[#1E7F3B] rounded-3xl p-6 text-white flex flex-col justify-between gap-6 shadow-sm">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold text-white/75">Total Dana Terkumpul</p>
+              <p className="text-3xl sm:text-4xl font-black tracking-tight mt-1">
+                {formatRupiah(totalCollected)}
+              </p>
             </div>
-          );
-        })}
+            <Link
+              href="/admin/donations"
+              className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold text-white transition shrink-0"
+            >
+              Lihat Program
+            </Link>
+          </div>
+
+          {/* Clean Bar Visualization */}
+          <div className="space-y-2">
+            <div className="grid grid-cols-5 gap-3 items-end h-28 pt-2">
+              {topPrograms.map((p) => {
+                const hPct = Math.max(12, Math.round((p.collected / maxProg) * 100));
+                return (
+                  <div key={p.id} className="h-full flex flex-col justify-end items-center gap-1.5">
+                    <div
+                      className="w-full max-w-[44px] rounded-t-xl bg-gradient-to-t from-[#65C947]/40 to-[#65C947] transition-all"
+                      style={{ height: `${hPct}%` }}
+                      title={`${p.title}: ${formatRupiah(p.collected)}`}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <div className="grid grid-cols-5 gap-3 text-center">
+              {topPrograms.map((p) => (
+                <p key={p.id} className="text-[10px] text-white/70 truncate">
+                  {p.category || "Donasi"}
+                </p>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Quick Action Queue Card */}
+        <div className="lg:col-span-5 bg-gradient-to-br from-[#16311D] via-[#1C4728] to-[#1E7F3B] rounded-3xl p-6 text-white flex flex-col justify-between gap-5 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-white/75">Antrean Verifikasi</p>
+              <p className="text-3xl sm:text-4xl font-black tracking-tight mt-1">
+                {pendingDonations + pendingApps}
+              </p>
+              <p className="text-xs text-white/75 mt-1">
+                {pendingDonations} donasi · {pendingApps} kandidat relawan menunggu tindakan
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <Link
+              href="/admin/verify"
+              className="px-4 py-2.5 rounded-full bg-white text-[#142818] hover:bg-emerald-50 text-xs font-extrabold text-center transition"
+            >
+              Cek Donasi
+            </Link>
+            <Link
+              href="/admin/activities"
+              className="px-4 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-bold text-center transition"
+            >
+              Scan Tiket
+            </Link>
+          </div>
+        </div>
       </div>
 
-      <AdminPanel
-        initial={{
-          applications: db.applications,
-          txs: db.txs,
-          certificates: db.certificates,
-          users: db.users.map((u) => ({
-            id: u.id,
-            name: u.name,
-            email: u.email,
-            phone: u.phone || "",
-            role: u.role,
-            volunteerId: u.volunteerId,
-            avatar: u.avatar || "",
-            gender: u.gender || "",
-            city: u.city || "",
-            bio: u.bio || "",
-            createdAt: u.createdAt,
-          })),
-          activities: db.activities.map((a) => ({
-            id: a.id,
-            title: a.title,
-            category: a.category,
-            type: a.type,
-            location: a.location,
-            date: a.date,
-            deadline: a.deadline,
-            quota: a.quota,
-            registered: a.registered,
-            fee: a.fee ?? 0,
-            description: a.description,
-            absenCode: a.absenCode,
-            image: a.image,
-          })),
-          donations: db.donations.map((d) => ({
-            id: d.id,
-            title: d.title,
-            category: d.category,
-            organizer: d.organizer,
-            target: d.target,
-            collected: d.collected,
-            donorsCount: d.donorsCount,
-            endDate: d.endDate,
-            urgent: d.urgent,
-            verified: d.verified,
-            description: d.description,
-            image: d.image,
-          })),
-          attendance: db.attendance.map((a) => {
-            const u = userMap.get(a.userId);
-            return {
-              id: a.id,
-              userId: a.userId,
-              activityId: a.activityId,
-              name: u?.name || "Relawan",
-              volunteerId: u?.volunteerId || "-",
-              checkInAt: a.checkInAt,
-            };
-          }),
-        }}
-      />
+      {/* Bottom Grid: 4 Clean Metric Cards + Recent Transactions Table */}
+      <div className="grid lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-5 grid grid-cols-2 gap-4">
+          <Link
+            href="/admin/donations"
+            className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3 hover:shadow-sm transition"
+          >
+            <CircleDollarSign className="w-5 h-5 text-[#1E7F3B]" />
+            <div>
+              <p className="text-xs font-semibold text-slate-500">Program Donasi</p>
+              <p className="text-2xl font-black text-slate-900 mt-0.5">{db.donations.length}</p>
+            </div>
+          </Link>
+
+          <Link
+            href="/admin/activities"
+            className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3 hover:shadow-sm transition"
+          >
+            <CalendarDays className="w-5 h-5 text-[#1E7F3B]" />
+            <div>
+              <p className="text-xs font-semibold text-slate-500">Kegiatan Relawan</p>
+              <p className="text-2xl font-black text-slate-900 mt-0.5">{db.activities.length}</p>
+            </div>
+          </Link>
+
+          <Link
+            href="/admin/users"
+            className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3 hover:shadow-sm transition"
+          >
+            <Users className="w-5 h-5 text-[#1E7F3B]" />
+            <div>
+              <p className="text-xs font-semibold text-slate-500">Total Pengguna</p>
+              <p className="text-2xl font-black text-slate-900 mt-0.5">{db.users.length}</p>
+            </div>
+          </Link>
+
+          <Link
+            href="/admin/applications"
+            className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3 hover:shadow-sm transition"
+          >
+            <FileText className="w-5 h-5 text-[#1E7F3B]" />
+            <div>
+              <p className="text-xs font-semibold text-slate-500">Relawan Diterima</p>
+              <p className="text-2xl font-black text-slate-900 mt-0.5">{acceptedParticipants}</p>
+            </div>
+          </Link>
+        </div>
+
+        {/* Recent Transactions */}
+        <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-extrabold text-sm text-slate-900">Transaksi Terbaru</h2>
+            <Link
+              href="/admin/transactions"
+              className="text-xs font-bold text-[#1E7F3B] hover:underline inline-flex items-center gap-1"
+            >
+              Lihat semua <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-[10px] uppercase font-bold text-slate-400 border-b border-slate-100">
+                <tr>
+                  <th className="py-2 pr-3">Donatur</th>
+                  <th className="py-2 pr-3">Program</th>
+                  <th className="py-2 pr-3">Status</th>
+                  <th className="py-2 text-right">Nominal</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {recentTxs.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-6 text-center text-slate-400">
+                      Belum ada transaksi.
+                    </td>
+                  </tr>
+                ) : (
+                  recentTxs.map((t) => {
+                    const st = t.status || "Dikonfirmasi";
+                    return (
+                      <tr key={t.id}>
+                        <td className="py-2.5 pr-3 font-bold text-slate-800 whitespace-nowrap">
+                          {t.anon ? "Anonim" : t.donorName}
+                        </td>
+                        <td className="py-2.5 pr-3 text-slate-500 max-w-[180px] truncate">
+                          {donMap.get(t.donationId) || t.donationId}
+                        </td>
+                        <td className="py-2.5 pr-3 whitespace-nowrap">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              st === "Dikonfirmasi"
+                                ? "bg-emerald-50 text-[#1E7F3B]"
+                                : st === "Ditolak"
+                                ? "bg-rose-50 text-rose-700"
+                                : "bg-amber-50 text-amber-800"
+                            }`}
+                          >
+                            {st}
+                          </span>
+                        </td>
+                        <td className="py-2.5 text-right font-black text-slate-900 whitespace-nowrap">
+                          {formatShortRupiah(t.amount)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

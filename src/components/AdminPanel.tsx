@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   FileText,
@@ -15,24 +15,29 @@ import {
   Trash2,
   CircleDollarSign,
   QrCode,
-  Copy,
   ShieldCheck,
   Eye,
   ZoomIn,
   CheckCircle2,
-  Download,
   RefreshCw,
   MapPin,
   Phone,
   Mail,
   HeartHandshake,
   Clock,
+  Newspaper,
+  Images,
+  Camera,
+  CameraOff,
+  ScanLine,
+  Star,
 } from "lucide-react";
 import { uploadActivityImage, uploadImageFile } from "@/lib/activity-upload";
 import { ACTIVITY_CATEGORIES, DONATION_CATEGORIES } from "@/lib/constants";
 import { formatRupiah, formatDateId } from "@/lib/format";
 import { api, toast } from "@/lib/client";
 import { isPending } from "@/lib/payment";
+import type { BlogPost, GalleryItem } from "@/lib/types";
 import AdminDonationDashboard from "./AdminDonationDashboard";
 
 /** Data kegiatan yang dikirim dari halaman /admin (src/app/admin/page.tsx). */
@@ -47,6 +52,7 @@ export interface ActivityRow {
   quota: number;
   registered: number;
   fee?: number;
+  driveUrl?: string;
   description: string;
   absenCode?: string;
   image?: string;
@@ -83,6 +89,8 @@ interface Initial {
     volunteerId: string;
     checkInAt: string;
   }[];
+  blog: BlogPost[];
+  gallery: GalleryItem[];
 }
 
 const TABS = [
@@ -90,6 +98,8 @@ const TABS = [
   { key: "applications", label: "Kandidat Relawan", icon: FileText },
   { key: "activities", label: "Kegiatan Relawan", icon: CalendarDays },
   { key: "donations", label: "Program Donasi", icon: CircleDollarSign },
+  { key: "blog", label: "Berita & Isu", icon: Newspaper },
+  { key: "gallery", label: "Dokumentasi", icon: Images },
   { key: "certificates", label: "Terbitkan Sertifikat", icon: Award },
   { key: "txs", label: "Riwayat Transaksi", icon: Wallet },
   { key: "users", label: "Pengguna", icon: Users },
@@ -102,8 +112,14 @@ const statusChip = (s: string) =>
     ? "bg-red-100 text-red-800"
     : "bg-amber-100 text-amber-800";
 
-export default function AdminPanel({ initial }: { initial: Initial }) {
-  const [tab, setTab] = useState("verify");
+export default function AdminPanel({
+  initial,
+  fixedTab,
+}: {
+  initial: Initial;
+  fixedTab?: string;
+}) {
+  const [tab, setTab] = useState(fixedTab || "verify");
   const [previewProof, setPreviewProof] = useState<any | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -121,7 +137,12 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
     verified: true,
   });
   const [showQr, setShowQr] = useState<ActivityRow | null>(null);
-  const [qrImg, setQrImg] = useState("");
+  const [scanCodeInput, setScanCodeInput] = useState("");
+  const [scanCamOn, setScanCamOn] = useState(false);
+  const [scanningTicket, setScanningTicket] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const adminScannerRef = useRef<any>(null);
+  const scanLockRef = useRef(false);
   const [liveAttendees, setLiveAttendees] = useState<
     { id: string; userId: string; name: string; volunteerId: string; avatar?: string; checkInAt: string }[] | null
   >(null);
@@ -130,6 +151,27 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
   const [userProfileTab, setUserProfileTab] = useState<"activities" | "donations">("activities");
   const [showParticipantsAct, setShowParticipantsAct] = useState<ActivityRow | null>(null);
   const [previewAppProof, setPreviewAppProof] = useState<any | null>(null);
+  const [showBlog, setShowBlog] = useState(false);
+  const [editBlogId, setEditBlogId] = useState<string | null>(null);
+  const [blogForm, setBlogForm] = useState({
+    title: "",
+    category: "Kabar Kegiatan",
+    author: "Tim Editorial NARASSA",
+    excerpt: "",
+    content: "",
+    image: "",
+  });
+  const [blogPhoto, setBlogPhoto] = useState<File | null>(null);
+  const [showGalleryModal, setShowGalleryModal] = useState(false);
+  const [editGalleryId, setEditGalleryId] = useState<string | null>(null);
+  const [galleryForm, setGalleryForm] = useState({
+    title: "",
+    caption: "",
+    category: "Kegiatan",
+    image: "",
+    showInHero: true,
+  });
+  const [galleryPhoto, setGalleryPhoto] = useState<File | null>(null);
   const [certForm, setCertForm] = useState({ userId: "", activityTitle: "", role: "", hoursCount: 8 });
   const [newAct, setNewAct] = useState({
     title: "",
@@ -140,6 +182,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
     deadline: "",
     quota: 20,
     fee: 0,
+    driveUrl: "",
     description: "",
     image: "",
   });
@@ -175,6 +218,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
       deadline: "",
       quota: 20,
       fee: 0,
+      driveUrl: "",
       description: "",
       image: "",
     });
@@ -193,6 +237,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
       deadline: a.deadline,
       quota: a.quota,
       fee: a.fee ?? 0,
+      driveUrl: a.driveUrl || "",
       description: a.description,
       image: a.image || "",
     });
@@ -248,29 +293,78 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
     run(() => api(`/api/admin/donations/${d.id}`, { method: "DELETE" }), "Program donasi dihapus.");
   };
 
-  /* --- QR absensi kegiatan (dipakai member saat hari pelaksanaan) --- */
-  const makeQr = async (a: ActivityRow) => {
-    if (!a.absenCode) {
-      setQrImg("");
-      return;
-    }
+  /* --- Scanner Tiket Kehadiran Peserta (gaya KAI Access / Konser) --- */
+  const stopAdminCam = async () => {
+    const scanner = adminScannerRef.current;
+    adminScannerRef.current = null;
     try {
-      const QRCode = (await import("qrcode")).default;
-      const url = await QRCode.toDataURL(`NARASSA:${a.id}:${a.absenCode}`, {
-        width: 320,
-        margin: 1,
-        color: { dark: "#0f172a", light: "#ffffff" },
-      });
-      setQrImg(url);
+      if (scanner) {
+        await scanner.stop();
+        scanner.clear();
+      }
     } catch {
-      setQrImg("");
+      /* kamera sudah berhenti */
     }
+    setScanCamOn(false);
   };
 
   const openQr = (a: ActivityRow) => {
+    void stopAdminCam();
     setLiveAttendees(null);
+    setScanCodeInput("");
     setShowQr(a);
-    makeQr(a);
+  };
+
+  const closeQrModal = () => {
+    void stopAdminCam();
+    setShowQr(null);
+  };
+
+  const submitTicketScan = async (rawTicket: string) => {
+    if (!showQr || scanLockRef.current) return;
+    const trimmed = rawTicket.trim();
+    if (!trimmed) return toast("Masukkan atau scan kode tiket peserta.", "error");
+    scanLockRef.current = true;
+    setScanningTicket(true);
+    try {
+      const res = await api<{ attendee: { name: string; activityTitle: string } }>(
+        "/api/admin/attendance/scan",
+        { body: { ticketCode: trimmed, activityId: showQr.id } }
+      );
+      toast(`Check-in berhasil: ${res.attendee.name}`);
+      setScanCodeInput("");
+      await fetchActivityAttendees(showQr.id);
+      router.refresh();
+    } catch (e: any) {
+      toast(e.message || "Gagal memproses tiket.", "error");
+    } finally {
+      setTimeout(() => {
+        scanLockRef.current = false;
+      }, 1200);
+      setScanningTicket(false);
+    }
+  };
+
+  const startAdminCam = async () => {
+    if (scanCamOn || !showQr) return;
+    try {
+      const { Html5Qrcode } = await import("html5-qrcode");
+      const scanner = new Html5Qrcode("admin-ticket-qr-region", { verbose: false });
+      adminScannerRef.current = scanner;
+      await scanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 210, height: 210 } },
+        (decoded) => {
+          void submitTicketScan(decoded);
+        },
+        () => {}
+      );
+      setScanCamOn(true);
+    } catch (e: any) {
+      adminScannerRef.current = null;
+      const detail = e instanceof Error ? e.message : "Izin kamera belum diberikan";
+      toast(`Kamera tidak dapat diaktifkan (${detail}). Gunakan input kode manual.`, "error");
+    }
   };
 
   const fetchActivityAttendees = async (actId: string, silent = false) => {
@@ -293,12 +387,18 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
   };
 
   useEffect(() => {
-    if (!showQr) return;
+    if (!showQr) {
+      void stopAdminCam();
+      return;
+    }
     void fetchActivityAttendees(showQr.id);
     const timer = setInterval(() => {
       void fetchActivityAttendees(showQr.id, true);
     }, 4000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      void stopAdminCam();
+    };
   }, [showQr?.id]);
 
   const openUserProfile = (userId: string) => {
@@ -306,28 +406,71 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
     setSelectedUserId(userId);
   };
 
-  const genAbsenCode = (regenerate = false) => {
-    if (!showQr) return;
-    run(async () => {
-      const res = await api<{ absenCode: string }>(
-        `/api/admin/activities/${showQr.id}/absen`,
-        { body: { regenerate } }
-      );
-      const updated = { ...showQr, absenCode: res.absenCode };
-      setShowQr(updated);
-      makeQr(updated);
-      return res;
-    }, regenerate ? "Kode absen baru dibuat — tampilkan QR terbaru kepada peserta." : "Kode absen siap ditampilkan.");
+  const openBlogCreate = () => {
+    setEditBlogId(null);
+    setBlogForm({
+      title: "",
+      category: "Kabar Kegiatan",
+      author: "Tim Editorial NARASSA",
+      excerpt: "",
+      content: "",
+      image: "",
+    });
+    setBlogPhoto(null);
+    setShowBlog(true);
   };
 
-  const copyAbsenCode = async () => {
-    if (!showQr?.absenCode) return;
-    try {
-      await navigator.clipboard.writeText(showQr.absenCode);
-      toast("Kode absen disalin.");
-    } catch {
-      toast("Gagal menyalin kode.", "error");
-    }
+  const openBlogEdit = (p: BlogPost) => {
+    setEditBlogId(p.id);
+    setBlogForm({
+      title: p.title,
+      category: p.category,
+      author: p.author,
+      excerpt: p.excerpt,
+      content: p.content,
+      image: p.image,
+    });
+    setBlogPhoto(null);
+    setShowBlog(true);
+  };
+
+  const removeBlog = (p: BlogPost) => {
+    if (!confirm(`Hapus berita "${p.title}"?`)) return;
+    run(() => api(`/api/admin/blog/${p.id}`, { method: "DELETE" }), "Berita dihapus.");
+  };
+
+  const openGalleryCreate = () => {
+    setEditGalleryId(null);
+    setGalleryForm({
+      title: "",
+      caption: "",
+      category: "Kegiatan",
+      image: "",
+      showInHero: true,
+    });
+    setGalleryPhoto(null);
+    setShowGalleryModal(true);
+  };
+
+  const openGalleryEdit = (g: GalleryItem) => {
+    setEditGalleryId(g.id);
+    setGalleryForm({
+      title: g.title || "",
+      caption: g.caption || "",
+      category: g.category || "Kegiatan",
+      image: g.image,
+      showInHero: Boolean(g.showInHero),
+    });
+    setGalleryPhoto(null);
+    setShowGalleryModal(true);
+  };
+
+  const removeGallery = (g: GalleryItem) => {
+    if (!confirm(`Hapus foto galeri "${g.title}"?`)) return;
+    run(
+      () => api(`/api/admin/gallery?id=${encodeURIComponent(g.id)}`, { method: "DELETE" }),
+      "Foto galeri dihapus."
+    );
   };
 
   const removeCertificate = (c: any) => {
@@ -340,73 +483,65 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
 
   return (
     <div className="space-y-6">
-      {/* ============================================================== */}
-      {/* 1. BAGIAN UTAMA: DASHBOARD DONASI HARIAN & GRAFIK VISUALISASI   */}
-      {/* ============================================================== */}
-      <AdminDonationDashboard
-        txs={initial.txs}
-        donations={initial.donations}
-        onNavigateToVerify={() => {
-          setTab("verify");
-          document.getElementById("admin-management-tabs")?.scrollIntoView({ behavior: "smooth" });
-        }}
-      />
+      {!fixedTab && (
+        <AdminDonationDashboard
+          txs={initial.txs}
+          donations={initial.donations}
+          onNavigateToVerify={() => {
+            setTab("verify");
+            document.getElementById("admin-management-tabs")?.scrollIntoView({ behavior: "smooth" });
+          }}
+        />
+      )}
 
       {/* ============================================================== */}
-      {/* 2. TAB-TAB PENGELOLAAN DENGAN SLIDER OVERFLOW (HORIZONTAL)      */}
+      {/* 2. TAB-TAB PENGELOLAAN                                          */}
       {/* ============================================================== */}
-      <div id="admin-management-tabs" className="space-y-4 pt-2">
-        <div className="flex items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-2xs">
-          {/* Slider Tab Bar dengan Overflow Horizontal Mulus */}
-          <div className="flex-1 overflow-x-auto no-scrollbar scroll-smooth flex items-center gap-1.5 py-0.5">
-            {TABS.map((t) => {
-              const active = tab === t.key;
-              return (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setTab(t.key)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition shrink-0 whitespace-nowrap cursor-pointer select-none ${
-                    active
-                      ? "bg-gradient-to-r from-[#142818] to-[#1E7F3B] text-white shadow-xs"
-                      : "bg-slate-50 border border-slate-200/60 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                  }`}
-                >
-                  <t.icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t.label}</span>
-                  {t.key === "verify" && (
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
-                        active ? "bg-white text-brand-dark" : "bg-brand-light text-brand-dark"
-                      }`}
-                    >
-                      {initial.txs.filter(isPending).length}
-                    </span>
-                  )}
-                  {t.key === "applications" && (
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
-                        active ? "bg-white text-brand-dark" : "bg-slate-200 text-slate-700"
-                      }`}
-                    >
-                      {initial.applications.filter((a) => a.status === "Menunggu").length}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+      <div id="admin-management-tabs" className="space-y-4">
+        {!fixedTab ? (
+          <div className="flex items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-2xs">
+            {/* Slider Tab Bar dengan Overflow Horizontal Mulus */}
+            <div className="flex-1 overflow-x-auto no-scrollbar scroll-smooth flex items-center gap-1.5 py-0.5">
+              {TABS.map((t) => {
+                const active = tab === t.key;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => setTab(t.key)}
+                    className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition shrink-0 whitespace-nowrap cursor-pointer select-none ${
+                      active
+                        ? "bg-gradient-to-r from-[#142818] to-[#1E7F3B] text-white shadow-xs"
+                        : "bg-slate-50 border border-slate-200/60 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    }`}
+                  >
+                    <t.icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Tombol Terbitkan Kegiatan di Sisi Kanan Tab */}
+            <button
+              onClick={openCreate}
+              className="shrink-0 px-4 py-2 bg-[#142818] hover:bg-[#1E7F3B] text-white rounded-full text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">Terbitkan Kegiatan</span>
+              <span className="sm:hidden">Tambah</span>
+            </button>
           </div>
-
-          {/* Tombol Terbitkan Kegiatan di Sisi Kanan Tab */}
-          <button
-            onClick={openCreate}
-            className="shrink-0 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-full text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">Terbitkan Kegiatan</span>
-            <span className="sm:hidden">Tambah</span>
-          </button>
-        </div>
+        ) : fixedTab === "activities" ? (
+          <div className="flex justify-start">
+            <button
+              onClick={openCreate}
+              className="px-4 py-2.5 bg-[#142818] hover:bg-[#1E7F3B] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4" /> Terbitkan Kegiatan
+            </button>
+          </div>
+        ) : null}
 
       {/* KANDIDAT */}
       {tab === "applications" && (
@@ -579,9 +714,9 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                         </button>
                         <button
                           onClick={() => openQr(a)}
-                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-bold bg-brand-light text-brand-dark hover:bg-brand hover:text-white"
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-bold bg-brand-light text-brand-dark hover:bg-brand hover:text-white cursor-pointer"
                         >
-                          <QrCode className="w-3.5 h-3.5" /> QR Absen
+                          <ScanLine className="w-3.5 h-3.5" /> Scan Tiket
                         </button>
                         <button
                           onClick={() => removeActivity(a)}
@@ -603,9 +738,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
       {tab === "donations" && (
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-slate-500 font-semibold">
-              Program donasi hanya dibuat oleh admin.
-            </p>
+            
             <button
               onClick={openDonCreate}
               className="px-3.5 py-2 bg-brand hover:bg-brand-dark text-white rounded-lg text-xs font-bold flex items-center gap-1.5"
@@ -693,24 +826,155 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
         </div>
       )}
 
+      {/* BERITA & ISU (CRUD) */}
+      {tab === "blog" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <button
+              type="button"
+              onClick={openBlogCreate}
+              className="px-3.5 py-2 bg-[#1E7F3B] hover:bg-[#142818] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Tulis Berita
+            </button>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 font-bold border-b uppercase text-[10px]">
+                  <tr>
+                    <th className="py-3 px-4">Artikel</th>
+                    <th className="py-3 px-4">Kategori</th>
+                    <th className="py-3 px-4">Penulis</th>
+                    <th className="py-3 px-4">Tanggal</th>
+                    <th className="py-3 px-4 text-right">Kendali</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {initial.blog.map((p) => (
+                    <tr key={p.id} className="hover:bg-slate-50">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-2.5">
+                          {p.image && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={p.image}
+                              alt={p.title}
+                              className="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-200"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-900 max-w-[260px] truncate">{p.title}</p>
+                            <p className="text-[10px] text-slate-400 max-w-[260px] truncate">{p.excerpt}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="text-[10px] font-bold bg-emerald-50 text-[#1E7F3B] px-2 py-0.5 rounded">
+                          {p.category}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">{p.author}</td>
+                      <td className="py-3 px-4 text-slate-500 whitespace-nowrap">{p.createdAt}</td>
+                      <td className="py-3 px-4">
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openBlogEdit(p)}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-bold bg-slate-100 hover:bg-brand-light hover:text-brand-dark text-slate-700 cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" /> Ubah
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeBlog(p)}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-bold bg-red-50 text-red-600 border border-red-100 hover:bg-red-100 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Hapus
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {initial.blog.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-400">
+                        Belum ada berita. Klik &ldquo;Tulis Berita&rdquo; untuk membuat artikel baru.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* GALERI & HERO SLIDER (CRUD) */}
+      {tab === "gallery" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <p className="text-xs text-slate-500">
+              Kelola foto dokumentasi di landing page. Foto yang ditandai <strong>Hero Slider</strong> otomatis tampil pada slider utama.
+            </p>
+            <button
+              type="button"
+              onClick={openGalleryCreate}
+              className="px-3.5 py-2 bg-[#1E7F3B] hover:bg-[#142818] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Tambah Foto Galeri
+            </button>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {initial.gallery.map((g) => (
+              <div
+                key={g.id}
+                className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs flex flex-col"
+              >
+                <div className="relative h-44 bg-slate-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={g.image} alt={g.title} className="w-full h-full object-cover" />
+                  <span className="absolute top-2.5 left-2.5 text-[10px] font-bold bg-white/90 text-[#142818] px-2.5 py-0.5 rounded-full">
+                    {g.category}
+                  </span>
+                  {g.showInHero && (
+                    <span className="absolute top-2.5 right-2.5 text-[10px] font-bold bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                      <Star className="w-3 h-3" /> Hero Slider
+                    </span>
+                  )}
+                </div>
+                <div className="p-4 space-y-2 flex-1 flex flex-col">
+                  <h4 className="font-bold text-sm text-slate-900 line-clamp-1">{g.title}</h4>
+                  <p className="text-xs text-slate-500 line-clamp-2 flex-1">{g.caption || "-"}</p>
+                  <div className="flex gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => openGalleryEdit(g)}
+                      className="flex-1 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-brand-light hover:text-brand-dark text-slate-700 inline-flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" /> Ubah
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeGallery(g)}
+                      className="flex-1 py-1.5 rounded-lg text-[11px] font-bold bg-red-50 text-red-600 border border-red-100 hover:bg-red-100 inline-flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* VERIFIKASI DONASI - admin mengecek bukti transfer */}
       {tab === "verify" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between bg-teal-50/70 border border-teal-200/80 rounded-2xl p-4">
-            <div>
-              <h3 className="text-sm font-extrabold text-teal-950 flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-teal-700" />
-                Antrean Verifikasi Donasi QRIS &amp; Transfer
-              </h3>
-              <p className="text-xs text-teal-800/80 mt-0.5">
-                Periksa bukti transfer donatur sebelum dana dihitung masuk ke target program donasi
-              </p>
-            </div>
-            <span className="text-xs font-black bg-teal-700 text-white px-3 py-1 rounded-full shadow-2xs">
-              {initial.txs.filter(isPending).length} Menunggu
-            </span>
-          </div>
-
+          
           {initial.txs.filter(isPending).length === 0 && (
             <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center space-y-2">
               <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
@@ -753,10 +1017,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-extrabold text-slate-900 text-base">{t.donorName}</h3>
                       <span className="font-black text-teal-800 text-base">{formatRupiah(t.amount)}</span>
-                      <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
-                        Menunggu Verifikasi
-                      </span>
-                    </div>
+                         </div>
 
                     <p className="text-xs text-slate-700 font-bold">
                       Program: {initial.donations.find((d) => d.id === t.donationId)?.title || "Program donasi"}
@@ -1022,75 +1283,77 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
         </div>
       )}
 
-      {/* MODAL QR ABSENSI */}
+      {/* MODAL SCANNER TIKET KEHADIRAN PESERTA (GAYA KAI ACCESS / KONSER) */}
       {showQr && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b pb-2">
+        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex justify-between items-center border-b pb-2.5">
               <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-                <QrCode className="w-4 h-4 text-brand" /> QR Absensi Kegiatan
+                <ScanLine className="w-4 h-4 text-brand" /> Scan Tiket Kehadiran Peserta
               </h3>
-              <button onClick={() => setShowQr(null)} aria-label="Tutup">
-                <X className="w-5 h-5 text-slate-400" />
+              <button onClick={closeQrModal} aria-label="Tutup" className="cursor-pointer">
+                <X className="w-5 h-5 text-slate-400 hover:text-slate-700" />
               </button>
             </div>
-            <p className="text-xs font-bold text-slate-800">{showQr.title}</p>
-            <p className="text-[11px] text-slate-500">{showQr.date} · {showQr.location}</p>
+            <div>
+              <p className="text-xs font-bold text-slate-900">{showQr.title}</p>
+              <p className="text-[11px] text-slate-500">
+                {showQr.date} · {showQr.location}
+              </p>
+            </div>
 
-            {!showQr.absenCode ? (
-              <div className="text-center space-y-3 py-4">
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Kegiatan ini belum punya kode absen. Buat kode lalu tampilkan QR-nya kepada
-                  peserta; setiap scan akan langsung tercatat sebagai kehadiran di daftar bawah.
-                </p>
+            {/* Scanner Kamera Panitia */}
+            <div className="bg-slate-900 text-white p-4 rounded-2xl space-y-3">
+              <p className="text-[11px] text-slate-300 text-center">
+                Arahkan kamera panitia ke <strong>QR E-Tiket</strong> di halaman{" "}
+                <span className="font-mono text-[#65C947]">/attendance</span> milik peserta.
+              </p>
+              <div
+                id="admin-ticket-qr-region"
+                className="w-full max-w-[240px] mx-auto aspect-square bg-slate-950 rounded-xl overflow-hidden [&_video]:w-full [&_video]:h-full [&_video]:object-cover"
+              />
+              {!scanCamOn ? (
                 <button
-                  onClick={() => genAbsenCode(false)}
-                  className="px-4 py-2.5 bg-brand hover:bg-brand-dark text-white text-xs font-bold rounded-lg"
+                  type="button"
+                  onClick={() => void startAdminCam()}
+                  disabled={scanningTicket}
+                  className="w-full py-2.5 bg-[#1E7F3B] hover:bg-[#142818] text-white font-bold text-xs rounded-xl inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
                 >
-                  Buat Kode Absen
+                  <Camera className="w-4 h-4" /> Aktifkan Kamera Scanner
                 </button>
-              </div>
-            ) : (
-              <>
-                {qrImg ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={qrImg} alt="QR Absensi" className="w-56 h-56 mx-auto border border-slate-200 rounded-xl" />
-                ) : (
-                  <div className="w-56 h-56 mx-auto bg-slate-100 rounded-xl animate-pulse" />
-                )}
-                <div className="text-center space-y-1">
-                  <p className="text-[11px] text-slate-500">Kode absensi:</p>
-                  <p className="font-mono font-black text-lg text-slate-900">{showQr.absenCode}</p>
-                  <div className="flex flex-wrap justify-center gap-2 pt-1">
-                    {qrImg && (
-                      <a
-                        href={qrImg}
-                        download={`QR-Absen-${showQr.id}.png`}
-                        onClick={() => toast("Gambar QR berhasil diunduh.")}
-                        className="px-3 py-1.5 bg-emerald-50 text-[#1E7F3B] border border-emerald-200 hover:bg-emerald-100 text-[11px] font-bold rounded-lg flex items-center gap-1"
-                      >
-                        <Download className="w-3.5 h-3.5" /> Unduh QR
-                      </a>
-                    )}
-                    <button
-                      onClick={copyAbsenCode}
-                      className="px-3 py-1.5 bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg flex items-center gap-1 cursor-pointer"
-                    >
-                      <Copy className="w-3.5 h-3.5" /> Salin Kode
-                    </button>
-                    <button
-                      onClick={() => genAbsenCode(true)}
-                      className="px-3 py-1.5 bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg cursor-pointer"
-                    >
-                      Buat Ulang Kode
-                    </button>
-                  </div>
-                  <p className="text-[10px] text-slate-400 pt-1">
-                    QR dapat diunduh/di-screenshot untuk scan peserta secara bersamaan.
-                  </p>
-                </div>
-              </>
-            )}
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void stopAdminCam()}
+                  className="w-full py-2.5 bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs rounded-xl inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <CameraOff className="w-4 h-4" /> Matikan Kamera
+                </button>
+              )}
+            </div>
+
+            {/* Input Manual Kode Tiket / Volunteer ID */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitTicketScan(scanCodeInput);
+              }}
+              className="flex gap-2"
+            >
+              <input
+                value={scanCodeInput}
+                onChange={(e) => setScanCodeInput(e.target.value)}
+                placeholder="Atau ketik Kode Tiket / Volunteer ID..."
+                className="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#1E7F3B]"
+              />
+              <button
+                type="submit"
+                disabled={scanningTicket}
+                className="px-4 py-2 bg-[#142818] hover:bg-[#1E7F3B] text-white font-bold text-xs rounded-xl transition cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                {scanningTicket ? "Proses..." : "Check-in"}
+              </button>
+            </form>
 
             {(() => {
               const displayedAttendees =
@@ -1116,7 +1379,7 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                   </div>
                   {displayedAttendees.length === 0 ? (
                     <p className="text-[11px] text-slate-400 text-center py-3">
-                      Belum ada peserta yang melakukan scan QR.
+                      Belum ada peserta yang check-in.
                     </p>
                   ) : (
                     <ul className="divide-y divide-slate-100 max-h-56 overflow-y-auto">
@@ -1302,6 +1565,21 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                 className={field}
               />
             </div>
+            <div>
+              <label className="font-bold text-slate-700">
+                Link Google Drive Dokumentasi 
+              </label>
+              <input
+                type="url"
+                value={newAct.driveUrl}
+                onChange={(e) => setNewAct({ ...newAct, driveUrl: e.target.value })}
+                placeholder="https://drive.google.com/drive/folders/..."
+                className={field}
+              />
+              <p className="mt-1 text-[10px] text-slate-500">
+                Hanya tampil di halaman profil untuk peserta yang terdaftar &amp; diterima di kegiatan ini.
+              </p>
+            </div>
             <button
               disabled={busy}
               className="w-full py-2.5 bg-amber-500 text-slate-950 font-bold rounded-lg disabled:opacity-60"
@@ -1423,7 +1701,6 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
                 placeholder="Jelaskan manfaat program dan penerima manfaatnya..."
               />
             </div>
-
             <div>
               <label className="font-bold text-slate-700">Foto Program Donasi (opsional)</label>
               <input
@@ -1947,6 +2224,223 @@ export default function AdminPanel({ initial }: { initial: Initial }) {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* MODAL TAMBAH / UBAH BERITA */}
+      {showBlog && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy(true);
+              try {
+                const image = blogPhoto
+                  ? await uploadImageFile(blogPhoto, "blog")
+                  : blogForm.image;
+                const body = { ...blogForm, image };
+                if (editBlogId) {
+                  await api(`/api/admin/blog/${editBlogId}`, { method: "PATCH", body });
+                } else {
+                  await api("/api/admin/blog", { body });
+                }
+                toast(editBlogId ? "Berita berhasil diperbarui!" : "Berita baru diterbitkan!");
+                setShowBlog(false);
+                setBlogPhoto(null);
+                router.refresh();
+              } catch (err: any) {
+                toast(err.message || "Gagal menyimpan berita.", "error");
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 text-xs max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex justify-between items-center border-b pb-2">
+              <h3 className="font-bold text-slate-900">
+                {editBlogId ? "Ubah Berita" : "Tulis Berita Baru"}
+              </h3>
+              <button type="button" onClick={() => setShowBlog(false)}>
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
+            </div>
+            <div>
+              <label className="font-bold text-slate-700">Judul Berita</label>
+              <input
+                required
+                value={blogForm.title}
+                onChange={(e) => setBlogForm({ ...blogForm, title: e.target.value })}
+                className={field}
+                placeholder="Laporan penyaluran / kabar kegiatan..."
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="font-bold text-slate-700">Kategori</label>
+                <input
+                  value={blogForm.category}
+                  onChange={(e) => setBlogForm({ ...blogForm, category: e.target.value })}
+                  className={field}
+                  placeholder="Kabar Kegiatan / Laporan Donasi"
+                />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Penulis</label>
+                <input
+                  value={blogForm.author}
+                  onChange={(e) => setBlogForm({ ...blogForm, author: e.target.value })}
+                  className={field}
+                />
+              </div>
+            </div>
+            <div>
+              <label className="font-bold text-slate-700">Ringkasan (Excerpt)</label>
+              <input
+                value={blogForm.excerpt}
+                onChange={(e) => setBlogForm({ ...blogForm, excerpt: e.target.value })}
+                className={field}
+                placeholder="Ringkasan singkat artikel..."
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-700">Isi Berita</label>
+              <textarea
+                required
+                rows={5}
+                value={blogForm.content}
+                onChange={(e) => setBlogForm({ ...blogForm, content: e.target.value })}
+                className={field}
+                placeholder="Tulis isi lengkap berita (pisahkan paragraf dengan baris kosong)..."
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-700">Foto Sampul Berita (opsional)</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setBlogPhoto(e.target.files?.[0] || null)}
+                className={field}
+              />
+              <p className="mt-1 text-[10px] text-slate-500">
+                {blogPhoto
+                  ? `Dipilih: ${blogPhoto.name}`
+                  : blogForm.image
+                  ? "Foto saat ini tetap digunakan jika tidak memilih file baru."
+                  : "Unggah gambar JPG/PNG/WebP."}
+              </p>
+            </div>
+            <button
+              disabled={busy}
+              className="w-full py-2.5 bg-[#1E7F3B] hover:bg-[#142818] text-white font-bold rounded-lg disabled:opacity-60 cursor-pointer"
+            >
+              {busy ? "Menyimpan..." : editBlogId ? "Simpan Perubahan" : "Terbitkan Berita"}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL TAMBAH / UBAH GALERI & HERO */}
+      {showGalleryModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy(true);
+              try {
+                const image = galleryPhoto
+                  ? await uploadImageFile(galleryPhoto, "gallery")
+                  : galleryForm.image;
+                if (!image) {
+                  toast("Silakan pilih file foto terlebih dahulu.", "error");
+                  setBusy(false);
+                  return;
+                }
+                const body = { ...galleryForm, image, ...(editGalleryId ? { id: editGalleryId } : {}) };
+                await api("/api/admin/gallery", {
+                  method: editGalleryId ? "PATCH" : "POST",
+                  body,
+                });
+                toast(editGalleryId ? "Foto galeri diperbarui!" : "Foto ditambahkan ke galeri!");
+                setShowGalleryModal(false);
+                setGalleryPhoto(null);
+                router.refresh();
+              } catch (err: any) {
+                toast(err.message || "Gagal menyimpan foto galeri.", "error");
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 text-xs max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex justify-between items-center border-b pb-2">
+              <h3 className="font-bold text-slate-900">
+                {editGalleryId ? "Ubah Foto Galeri" : "Tambah Foto Galeri"}
+              </h3>
+              <button type="button" onClick={() => setShowGalleryModal(false)}>
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
+            </div>
+            <div>
+              <label className="font-bold text-slate-700">Judul Dokumentasi</label>
+              <input
+                required
+                value={galleryForm.title}
+                onChange={(e) => setGalleryForm({ ...galleryForm, title: e.target.value })}
+                className={field}
+                placeholder="Penanaman Mangrove Gresik..."
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-700">Kategori</label>
+              <input
+                value={galleryForm.category}
+                onChange={(e) => setGalleryForm({ ...galleryForm, category: e.target.value })}
+                className={field}
+                placeholder="Lingkungan / Sosial / Pendidikan"
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-700">Keterangan Singkat</label>
+              <textarea
+                rows={2}
+                value={galleryForm.caption}
+                onChange={(e) => setGalleryForm({ ...galleryForm, caption: e.target.value })}
+                className={field}
+                placeholder="Ceritakan momen singkat foto ini..."
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-700">File Foto</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setGalleryPhoto(e.target.files?.[0] || null)}
+                className={field}
+              />
+              <p className="mt-1 text-[10px] text-slate-500">
+                {galleryPhoto
+                  ? `Dipilih: ${galleryPhoto.name}`
+                  : galleryForm.image
+                  ? "Foto saat ini tetap digunakan jika tidak memilih file baru."
+                  : "Wajib unggah file gambar (JPG/PNG/WebP)."}
+              </p>
+            </div>
+            <label className="flex items-center gap-2 font-bold text-slate-700 pt-1 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={galleryForm.showInHero}
+                onChange={(e) => setGalleryForm({ ...galleryForm, showInHero: e.target.checked })}
+                className="accent-brand"
+              />
+              Tampilkan juga di Hero Slider Halaman Utama
+            </label>
+            <button
+              disabled={busy}
+              className="w-full py-2.5 bg-[#1E7F3B] hover:bg-[#142818] text-white font-bold rounded-lg disabled:opacity-60 cursor-pointer"
+            >
+              {busy ? "Menyimpan..." : editGalleryId ? "Simpan Perubahan" : "Simpan ke Galeri"}
+            </button>
+          </form>
         </div>
       )}
 

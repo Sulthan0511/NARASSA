@@ -30,6 +30,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     deadline?: string;
     quota?: number;
     fee?: number;
+    driveUrl?: string;
     description?: string;
     image?: string;
   }>(req);
@@ -52,6 +53,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     if (b.deadline !== undefined) act.deadline = b.deadline;
     if (b.description !== undefined) act.description = b.description;
     if (b.image !== undefined) act.image = b.image;
+    if (b.driveUrl !== undefined) act.driveUrl = b.driveUrl.trim();
     if (b.fee !== undefined) {
       const f = Number(b.fee);
       act.fee = Number.isFinite(f) ? Math.max(0, Math.round(f)) : 0;
@@ -78,7 +80,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   revalidatePath("/");
   revalidatePath("/activity");
   revalidatePath(`/activity/${id}`);
-  revalidatePath("/calendar");
+  revalidatePath("/profile");
   revalidatePath("/admin");
   return json({ ok: true });
 }
@@ -100,7 +102,6 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   if (!ok) return error("Kegiatan tidak ditemukan.", 404);
   revalidatePath("/");
   revalidatePath("/activity");
-  revalidatePath("/calendar");
   revalidatePath("/admin");
   return json({ ok: true });
 }

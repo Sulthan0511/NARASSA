@@ -40,7 +40,7 @@ function LoginInner() {
             <img src="/logo-narassa-icon.svg" alt="NARASSA" className="h-9 w-auto" />
           </div>
           <h1 className="font-black text-[#111813] text-xl sm:text-2xl tracking-tight">
-            Masuk Akun NARASSA
+            Log In Akun NARASSA
           </h1>
           <p className="text-xs sm:text-sm text-[#4B5563]">Nyalakan Aksi Rangkul Asa</p>
         </div>

@@ -31,14 +31,12 @@ interface SessionUser {
 const MAIN_LINKS = [
   { href: "/", label: "Beranda" },
   { href: "/activity", label: "Kegiatan" },
-  { href: "/calendar", label: "Kalender" },
   { href: "/donation", label: "Donasi" },
   { href: "/blog", label: "Berita & Isu" },
 ];
 
 const MORE_LINKS = [
-  { href: "/impact", label: "Dampak Sosial", icon: TrendingUp },
-  { href: "/attendance", label: "Absensi QR", icon: Users },
+  { href: "/attendance", label: "Tiket & Absensi QR", icon: Users },
   { href: "/certificates", label: "E-Sertifikat", icon: FileText },
 ];
 

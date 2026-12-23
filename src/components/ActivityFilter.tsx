@@ -105,12 +105,12 @@ function FilterInner({ count, categories, regions }: Props) {
 
       {/* Filter & Sort Bar Below Hero */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-3 sm:px-4 flex flex-wrap gap-2.5 items-center justify-between shadow-2xs">
-          <div className="flex flex-wrap gap-2 items-center">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shadow-2xs">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 items-center w-full sm:w-auto">
             <select
               value={activeRegion}
               onChange={(e) => push("region", e.target.value)}
-              className={selectCls}
+              className={`${selectCls} w-full sm:w-auto truncate`}
               aria-label="Wilayah"
             >
               <option value="Semua">Semua Wilayah</option>
@@ -123,7 +123,7 @@ function FilterInner({ count, categories, regions }: Props) {
             <select
               value={activeTime}
               onChange={(e) => push("time", e.target.value)}
-              className={selectCls}
+              className={`${selectCls} w-full sm:w-auto truncate`}
               aria-label="Waktu"
             >
               <option value="Semua">Semua Waktu</option>
@@ -131,22 +131,22 @@ function FilterInner({ count, categories, regions }: Props) {
               <option value="30">30 Hari ke Depan</option>
               <option value="lewat">Terlampaui</option>
             </select>
+          </div>
+
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
             {hasFilter && (
               <button
                 type="button"
                 onClick={reset}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold text-red-600 bg-red-50 border border-red-100 hover:bg-red-100 transition cursor-pointer"
+                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold text-red-600 bg-red-50 border border-red-100 hover:bg-red-100 transition cursor-pointer shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Reset
               </button>
             )}
-          </div>
-
-          <div className="flex items-center gap-2.5 ml-auto">
-              <select
+            <select
               value={activeSort}
               onChange={(e) => push("sort", e.target.value)}
-              className={selectCls}
+              className={`${selectCls} flex-1 sm:flex-none`}
               aria-label="Urutkan"
             >
               <option value="terbaru">Urutkan: Terbaru</option>

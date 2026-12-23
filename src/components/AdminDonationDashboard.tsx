@@ -396,7 +396,6 @@ export default function AdminDonationDashboard({
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#1E7F3B]" />
                 Status Verifikasi Transaksi
               </h3>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">

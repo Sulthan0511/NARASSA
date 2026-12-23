@@ -1,21 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { ScanLine, Camera, CameraOff, Keyboard, UserCheck, Users, RefreshCw } from "lucide-react";
-import { api, toast } from "@/lib/client";
+import { useEffect, useState } from "react";
+import {
+  Calendar,
+  MapPin,
+  CheckCircle2,
+  QrCode,
+  Users,
+  RefreshCw,
+  Ticket,
+} from "lucide-react";
 
-/**
- * ABSRELASI — pemindai QR absensi milik member.
- *
- * QR-nya dibuat oleh ADMIN (panel /admin -> tab Kegiatan Relawan -> QR Absen).
- * Payload QR:  NARASSA:<activityId>:<kodeAbsen>
- * Setiap scan berhasil -> POST /api/attendance { activityId, code } ->
- * kehadiran langsung tercatat dan muncul di daftar admin kegiatan tersebut.
- */
-interface Props {
-  activities: { id: string; title: string }[];
-  currentUserId: string;
+interface TicketItem {
+  applicationId: string;
+  activityId: string;
+  title: string;
+  date: string;
+  location: string;
+  organizer: string;
+  qrPayload: string;
+  checkedInAt: string | null;
 }
 
 interface AttendeeItem {
@@ -27,54 +31,50 @@ interface AttendeeItem {
   checkInAt: string;
 }
 
-interface ActivityAttendanceInfo {
-  id: string;
-  title: string;
-  date: string;
-  location: string;
+interface Props {
+  tickets: TicketItem[];
+  userName: string;
+  volunteerId: string;
+  currentUserId: string;
 }
 
-export default function AttendanceTabs({ activities, currentUserId }: Props) {
-  const router = useRouter();
-  const [mode, setMode] = useState<"camera" | "manual">("camera");
-  const [activityId, setActivityId] = useState("");
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [camOn, setCamOn] = useState(false);
-  const [scannedActivity, setScannedActivity] = useState<ActivityAttendanceInfo | null>(null);
+export default function AttendanceTabs({
+  tickets,
+  userName,
+  volunteerId,
+  currentUserId,
+}: Props) {
+  const [selectedId, setSelectedId] = useState(tickets[0]?.applicationId || "");
+  const [qrMap, setQrMap] = useState<Record<string, string>>({});
   const [attendees, setAttendees] = useState<AttendeeItem[]>([]);
   const [loadingAttendees, setLoadingAttendees] = useState(false);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const scannerRef = useRef<any>(null);
-  const busyRef = useRef(false);
 
-  const stopCam = async () => {
-    const scanner = scannerRef.current;
-    scannerRef.current = null;
-    try {
-      if (scanner) {
-        await scanner.stop();
-        scanner.clear();
+  const activeTicket =
+    tickets.find((t) => t.applicationId === selectedId) || tickets[0];
+
+  // Generate QR Code untuk tiket aktif
+  useEffect(() => {
+    if (!activeTicket || qrMap[activeTicket.applicationId]) return;
+    let mounted = true;
+    (async () => {
+      try {
+        const QRCode = (await import("qrcode")).default;
+        const url = await QRCode.toDataURL(activeTicket.qrPayload, {
+          width: 320,
+          margin: 1,
+          color: { dark: "#142818", light: "#ffffff" },
+        });
+        if (mounted) {
+          setQrMap((prev) => ({ ...prev, [activeTicket.applicationId]: url }));
+        }
+      } catch {
+        /* abaikan */
       }
-    } catch {
-      /* kamera sudah berhenti */
-    }
-    setCamOn(false);
-  };
-
-  // berhenti saat komponen dilepas
-  useEffect(() => {
+    })();
     return () => {
-      void stopCam();
+      mounted = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // berhenti saat beralih ke mode input manual
-  useEffect(() => {
-    if (mode === "manual") void stopCam();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  }, [activeTicket, qrMap]);
 
   const fetchAttendees = async (actId: string, silent = false) => {
     if (!silent) setLoadingAttendees(true);
@@ -84,285 +84,220 @@ export default function AttendanceTabs({ activities, currentUserId }: Props) {
       });
       if (res.ok) {
         const data = await res.json();
-        if (data.activity) setScannedActivity(data.activity);
-        if (Array.isArray(data.attendees)) setAttendees(data.attendees);
+        if (Array.isArray(data.attendees)) {
+          setAttendees(data.attendees);
+        }
       }
     } catch {
-      /* abaikan error jaringan sementara */
+      /* abaikan error polling sementara */
     } finally {
       if (!silent) setLoadingAttendees(false);
     }
   };
 
-  // Auto-refresh daftar hadir kegiatan yang baru discan setiap 5 detik
+  // Muat & auto-refresh daftar hadir kegiatan aktif
   useEffect(() => {
-    if (!scannedActivity?.id) return;
+    if (!activeTicket?.activityId) return;
+    void fetchAttendees(activeTicket.activityId);
     const timer = setInterval(() => {
-      void fetchAttendees(scannedActivity.id, true);
+      void fetchAttendees(activeTicket.activityId, true);
     }, 5000);
     return () => clearInterval(timer);
-  }, [scannedActivity?.id]);
+  }, [activeTicket?.activityId]);
 
-  const submit = async (actId: string, scanCode: string) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    try {
-      const res = await api<{ title: string }>("/api/attendance", {
-        body: { activityId: actId, code: scanCode },
-      });
-      toast(`Kehadiran tercatat untuk "${res.title}".`);
-      setCode("");
-      await stopCam();
-      await fetchAttendees(actId);
-      router.refresh();
-    } catch (e: any) {
-      toast(e.message, "error");
-      if (typeof e?.message === "string" && e.message.includes("sudah absen")) {
-        await stopCam();
-        await fetchAttendees(actId);
-      }
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
+  if (!activeTicket) return null;
 
-  const handleDecoded = (text: string) => {
-    const parts = String(text).split(":");
-    if (parts.length !== 3 || parts[0] !== "NARASSA") {
-      toast("QR tidak dikenali. Gunakan QR absensi yang telah disediakan.", "error");
-      return;
-    }
-    const [, actId, scanCode] = parts;
-    void submit(actId, scanCode);
-  };
-
-  const startCam = async () => {
-    if (camOn) return;
-    try {
-      const { Html5Qrcode } = await import("html5-qrcode");
-      const scanner = new Html5Qrcode("narassa-qr-region", { verbose: false });
-      scannerRef.current = scanner;
-      await scanner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 220, height: 220 } },
-        (decoded) => handleDecoded(decoded),
-        () => {}
-      );
-      setCamOn(true);
-    } catch (e: any) {
-      scannerRef.current = null;
-      const detail =
-        e instanceof Error
-          ? e.message
-          : typeof e === "string"
-          ? e
-          : "Izin kamera belum diberikan";
-      toast(
-        `Kamera tidak dapat diaktifkan. Izinkan akses kamera atau gunakan Input Kode Manual. (${detail})`,
-        "error"
-      );
-    }
-  };
-
-  const tabCls = (on: boolean) =>
-    `px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 ${
-      on ? "bg-brand text-white" : "bg-white border text-slate-700"
-    }`;
+  const qrImg = qrMap[activeTicket.applicationId];
+  const myLiveCheckin = attendees.find((a) => a.userId === currentUserId);
+  const checkedInAt = myLiveCheckin?.checkInAt || activeTicket.checkedInAt;
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-center border-b pb-3 gap-2">
-        <button onClick={() => setMode("camera")} className={tabCls(mode === "camera")}>
-          <ScanLine className="w-3.5 h-3.5" /> Pindai QR Kamera
-        </button>
-        <button onClick={() => setMode("manual")} className={tabCls(mode === "manual")}>
-          <Keyboard className="w-3.5 h-3.5" /> Input Kode Manual
-        </button>
-      </div>
-
-      {mode === "camera" && (
-        <div className="bg-slate-900 text-white p-5 rounded-2xl space-y-4 border border-slate-800">
-          <div className="text-center space-y-1">
-            <p className="text-xs font-extrabold text-white">Scan QR Absensi</p>
-            <p className="text-[11px] text-slate-400">
-              Arahkan kamera ke QR yang ditampilkan di lokasi kegiatan.
-            </p>
-          </div>
-
-          <div
-            id="narassa-qr-region"
-            className="w-full max-w-xs mx-auto aspect-square bg-slate-950 rounded-xl overflow-hidden [&_video]:w-full [&_video]:h-full [&_video]:object-cover"
-          />
-
-          <div className="flex gap-2">
-            {!camOn ? (
+    <div className="space-y-5">
+      {/* Selector jika user punya lebih dari 1 tiket */}
+      {tickets.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          {tickets.map((t) => {
+            const on = t.applicationId === activeTicket.applicationId;
+            return (
               <button
-                onClick={startCam}
-                disabled={busy}
-                className="flex-1 py-2.5 bg-brand hover:bg-brand-dark font-bold text-xs rounded-lg transition inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                key={t.applicationId}
+                type="button"
+                onClick={() => setSelectedId(t.applicationId)}
+                className={`px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                  on
+                    ? "bg-[#142818] text-white shadow-sm"
+                    : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
               >
-                <Camera className="w-4 h-4" /> Aktifkan Kamera
+                <Ticket className="w-3.5 h-3.5" />
+                <span className="max-w-[180px] truncate">{t.title}</span>
               </button>
-            ) : (
-              <button
-                onClick={() => void stopCam()}
-                className="flex-1 py-2.5 bg-slate-700 hover:bg-slate-600 font-bold text-xs rounded-lg transition inline-flex items-center justify-center gap-2"
-              >
-                <CameraOff className="w-4 h-4" /> Matikan Kamera
-              </button>
-            )}
-          </div>
-
-          <p className="text-[10px] text-slate-500 text-center">
-            Bila kamera tidak berfungsi, gunakan tab Input Kode Manual.
-          </p>
+            );
+          })}
         </div>
       )}
 
-      {mode === "manual" && (
-        <div className="bg-white p-6 rounded-2xl border text-center space-y-4">
-          <div className="space-y-1">
-            <p className="text-xs font-extrabold text-slate-900 flex items-center justify-center gap-1.5">
-              <Keyboard className="w-4 h-4 text-brand" /> Input Kode Absen
-            </p>
-            <p className="text-[11px] text-slate-500">
-              Kode tertera di QR panitia (contoh: <span className="font-mono font-bold">7KQ2MX</span>).
-            </p>
-          </div>
-
-          <div className="text-left space-y-1">
-            <label className="font-bold text-slate-700 text-xs">Kegiatan</label>
-            <select
-              value={activityId}
-              onChange={(e) => setActivityId(e.target.value)}
-              className="w-full p-2.5 border border-slate-200 rounded-lg text-xs font-semibold"
+      {/* Boarding Pass / E-Tiket Card (KAI Access / Concert Style) */}
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-gradient-to-r from-[#142818] via-[#1B3420] to-[#1E7F3B] p-5 text-white space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#65C947]">
+              E-Tiket Relawan NARASSA
+            </span>
+            <span
+              className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                checkedInAt
+                  ? "bg-white text-[#142818]"
+                  : "bg-white/15 border border-white/25 text-white"
+              }`}
             >
-              <option value="">— Pilih kegiatan —</option>
-              {activities.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.title}
-                </option>
-              ))}
-            </select>
+              {checkedInAt ? "Sudah Hadir ✓" : "Siap Check-in"}
+            </span>
           </div>
-
-          <div className="text-left space-y-1">
-            <label className="font-bold text-slate-700 text-xs">Kode Absen</label>
-            <input
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Masukkan kode dari QR"
-              className="w-full p-2.5 border border-slate-200 rounded-lg text-xs font-mono font-bold tracking-widest text-center"
-            />
+          <h2 className="font-black text-base sm:text-lg leading-snug">{activeTicket.title}</h2>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-white/80">
+            <span className="inline-flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 text-[#65C947]" /> {activeTicket.date}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-[#65C947]" /> {activeTicket.location}
+            </span>
           </div>
-
-          <button
-            onClick={() => {
-              if (!activityId) return toast("Pilih kegiatan dulu.", "error");
-              if (!code.trim()) return toast("Masukkan kode absennya.", "error");
-              void submit(activityId, code.trim());
-            }}
-            disabled={busy}
-            className="w-full py-2.5 bg-brand hover:bg-brand-dark text-white font-bold text-xs rounded-lg transition disabled:opacity-60"
-          >
-            {busy ? "Memproses..." : "Absen Sekarang"}
-          </button>
         </div>
-      )}
 
-      {scannedActivity && (
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3 shadow-2xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-brand shrink-0" />
-                  <span>Peserta Hadir ({attendees.length})</span>
-                </h2>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live
-                </span>
-              </div>
-              <p className="text-xs font-semibold text-brand-dark truncate mt-0.5">
-                {scannedActivity.title}
-              </p>
-              <p className="text-[11px] text-slate-400 truncate">
-                {scannedActivity.date} · {scannedActivity.location}
-              </p>
+        {/* Perforation Divider */}
+        <div className="relative border-b border-dashed border-slate-200 px-5 py-3 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <p className="text-[10px] text-slate-400 font-bold uppercase">Nama Peserta</p>
+            <p className="font-extrabold text-slate-900">{userName}</p>
+          </div>
+          <div className="sm:text-right">
+            <p className="text-[10px] text-slate-400 font-bold uppercase">Volunteer ID</p>
+            <p className="font-mono font-bold text-[#1E7F3B]">{volunteerId}</p>
+          </div>
+        </div>
+
+        {/* QR Code Display */}
+        <div className="p-6 text-center space-y-3">
+          {qrImg ? (
+            <div className="inline-block p-3 bg-white border-2 border-slate-100 rounded-2xl shadow-xs">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={qrImg}
+                alt={`QR Tiket ${activeTicket.title}`}
+                className="w-52 h-52 sm:w-56 sm:h-56 mx-auto object-contain"
+              />
             </div>
-            <button
-              type="button"
-              onClick={() => void fetchAttendees(scannedActivity.id)}
-              disabled={loadingAttendees}
-              className="self-start sm:self-auto px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 shrink-0"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingAttendees ? "animate-spin" : ""}`} />
-              Refresh
-            </button>
+          ) : (
+            <div className="w-52 h-52 mx-auto bg-slate-100 rounded-2xl animate-pulse flex items-center justify-center">
+              <QrCode className="w-8 h-8 text-slate-300" />
+            </div>
+          )}
+
+          <div className="space-y-1">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Kode Tiket (Cadangan Input Manual Panitia)
+            </p>
+            <p className="font-mono font-black text-sm text-slate-900 bg-slate-100 inline-block px-3 py-1 rounded-lg">
+              {activeTicket.applicationId}
+            </p>
           </div>
 
-          {attendees.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4 text-center">
-              Belum ada peserta lain yang tercatat hadir.
-            </p>
+          {checkedInAt ? (
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-xl">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>
+                Tercatat hadir pada{" "}
+                {new Date(checkedInAt).toLocaleString("id-ID", {
+                  day: "2-digit",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            </div>
           ) : (
-            <ul className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
-              {attendees.map((a) => {
-                const isMe = a.userId === currentUserId;
-                return (
-                  <li
-                    key={a.id}
-                    className={`py-2.5 flex items-center justify-between gap-3 text-xs ${
-                      isMe ? "bg-emerald-50/50 -mx-2 px-2 rounded-lg" : ""
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      {a.avatar ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={a.avatar}
-                          alt={a.name}
-                          className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0"
-                        />
-                      ) : (
-                        <div className="w-8 h-8 rounded-full bg-brand-soft text-brand-dark font-bold text-[11px] flex items-center justify-center shrink-0">
-                          {a.name.slice(0, 2).toUpperCase()}
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <p className="font-bold text-slate-800 truncate flex items-center gap-1.5">
-                          <span className="truncate">{a.name}</span>
-                          {isMe && (
-                            <span className="text-[9px] font-extrabold bg-brand text-white px-1.5 py-0.5 rounded shrink-0">
-                              Anda
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-[10px] text-slate-400 font-mono">{a.volunteerId}</p>
-                      </div>
-                    </div>
-                    <span className="text-[11px] text-slate-500 shrink-0">
-                      {new Date(a.checkInAt).toLocaleTimeString("id-ID", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <p className="text-[11px] text-slate-500 max-w-xs mx-auto leading-relaxed">
+              Perlihatkan QR Code ini kepada panitia saat registrasi ulang di lokasi kegiatan.
+            </p>
           )}
         </div>
-      )}
+      </div>
 
-      <div className="bg-brand-soft border border-brand-light rounded-xl p-4 flex items-start gap-3">
-        <UserCheck className="w-5 h-5 text-brand-dark shrink-0 mt-0.5" />
-        <p className="text-[11px] text-slate-600 leading-relaxed">
-          Setelah berhasil discan, kehadiran Anda akan langsung terkirim ke data admin untuk kegiatan
-          tersebut
-        </p>
+      {/* Live Daftar Hadir Kegiatan Ini */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-brand shrink-0" />
+              <span>Peserta Hadir ({attendees.length})</span>
+            </h3>
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void fetchAttendees(activeTicket.activityId)}
+            disabled={loadingAttendees}
+            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loadingAttendees ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
+
+        {attendees.length === 0 ? (
+          <p className="text-xs text-slate-400 py-4 text-center">
+            Belum ada peserta yang check-in pada kegiatan ini.
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100 max-h-60 overflow-y-auto">
+            {attendees.map((a) => {
+              const isMe = a.userId === currentUserId;
+              return (
+                <li
+                  key={a.id}
+                  className={`py-2.5 flex items-center justify-between gap-3 text-xs ${
+                    isMe ? "bg-emerald-50/50 -mx-2 px-2 rounded-lg" : ""
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {a.avatar ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={a.avatar}
+                        alt={a.name}
+                        className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-brand-soft text-brand-dark font-bold text-[11px] flex items-center justify-center shrink-0">
+                        {a.name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-800 truncate flex items-center gap-1.5">
+                        <span className="truncate">{a.name}</span>
+                        {isMe && (
+                          <span className="text-[9px] font-extrabold bg-brand text-white px-1.5 py-0.5 rounded shrink-0">
+                            Anda
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-[10px] text-slate-400 font-mono">{a.volunteerId}</p>
+                    </div>
+                  </div>
+                  <span className="text-[11px] text-slate-500 shrink-0">
+                    {new Date(a.checkInAt).toLocaleTimeString("id-ID", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </div>
   );
